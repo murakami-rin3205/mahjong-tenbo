@@ -1,8 +1,54 @@
 "use client";
 // 画面の共通部品。
-import { useEffect, useId } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode, RefObject } from "react";
 import { signed } from "@/lib/format";
+
+/**
+ * スマホで文字を入力している間、窓を「キーボードに隠れていない範囲」に収める。
+ * iPhone も Android も、キーボードが出ても画面の下端の位置は変わらないので、
+ * 何もしないと、窓の下にある「確定」のボタンがキーボードの裏に隠れてしまう。
+ * 見えている範囲（visualViewport）の高さと位置を、窓の背景（.modal-back）にそのまま入れる。
+ */
+function useFitAboveKeyboard(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const back = ref.current;
+    if (!vv || !back) return;
+    const fit = () => {
+      const hidden = window.innerHeight - vv.height; // キーボードで隠れている高さ
+      const zoomed = Math.abs(vv.scale - 1) > 0.01; // 2本の指で拡大している間は、何もしない
+      // 残りが狭すぎる時（横向きなど）は、かえって使いにくくなるので、そのままにする
+      const on = !zoomed && hidden > 120 && vv.height >= 260;
+      back.classList.toggle("kb", on);
+      if (!on) {
+        back.style.top = "";
+        back.style.bottom = "";
+        back.style.height = "";
+        return;
+      }
+      back.style.top = `${vv.offsetTop}px`;
+      back.style.bottom = "auto";
+      back.style.height = `${vv.height}px`;
+      // 入力している欄が、窓の中で見える位置に来るようにする
+      const body = back.querySelector<HTMLElement>(".modal-body");
+      const el = document.activeElement;
+      if (body && el instanceof HTMLElement && body.contains(el)) {
+        const a = el.getBoundingClientRect();
+        const b = body.getBoundingClientRect();
+        if (a.bottom > b.bottom - 8) body.scrollTop += a.bottom - b.bottom + 8;
+        else if (a.top < b.top + 8) body.scrollTop -= b.top - a.top + 8;
+      }
+    };
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    fit();
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+    };
+  }, [ref]);
+}
 
 /** 下から出る入力用の窓（PC では中央） */
 export function Modal({
@@ -25,6 +71,8 @@ export function Modal({
   wide?: boolean;
 }) {
   const id = useId();
+  const backRef = useRef<HTMLDivElement>(null);
+  useFitAboveKeyboard(backRef);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -38,7 +86,7 @@ export function Modal({
     };
   }, [onClose]);
   return (
-    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={backRef} className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="modal-head">
           <h2 id={id}>

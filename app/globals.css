@@ -26,6 +26,19 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* 続けて素早く押した時に、画面が勝手に拡大しないようにする（2本の指で広げる拡大は、そのまま使える） */
+html,
+body,
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -126,7 +139,7 @@ a {
 
 .tag {
   display: inline-block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   padding: 4px 7px;
@@ -513,7 +526,7 @@ a {
     width: 18px;
     height: 18px;
     margin-right: 0;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .chip-name {
@@ -688,6 +701,57 @@ details.more.open-card > summary {
 .modal-summary + .modal-foot {
   border-top: 0;
   padding-top: 8px;
+}
+
+/* 文字を入力している間（キーボードが出ている間）は、見えている範囲に窓を収める。
+   高さと位置は ui.tsx の Modal が入れる。確定のボタンがキーボードに隠れない */
+.modal-back.kb {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.modal-back.kb .modal {
+  max-height: 100%;
+}
+
+.modal-back.kb .modal-head {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.modal-back.kb .modal-foot {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.modal-back.kb .modal-foot .btn {
+  min-height: 44px;
+}
+
+/* 点数の要約は、名前と増減だけの1段にして、入力欄の見える場所を広くとる */
+.modal-back.kb .modal-summary {
+  padding-top: 5px;
+}
+
+.modal-back.kb .pv {
+  --pv-h: 0px;
+  padding: 3px 6px;
+}
+
+.modal-back.kb .pv.empty {
+  padding: 5px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.modal-back.kb .pv-headline.plain,
+.modal-back.kb .pv-after,
+.modal-back.kb .pv-next {
+  display: none;
+}
+
+.modal-back.kb .pv-grid {
+  margin: 2px 0;
 }
 
 /* 高さをそろえて、選んだ瞬間に窓の中身がずれないようにする */
@@ -918,7 +982,8 @@ details.more.open-card > summary {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 18px;
   color: #b9bec6;
 }
 
@@ -961,7 +1026,7 @@ details.more.open-card > summary {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1216,7 +1281,7 @@ details.more.open-card > summary {
   flex: none;
   padding: 3px 6px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1;
   background: #eceef1;
@@ -1252,6 +1317,14 @@ details.more.open-card > summary {
   font-size: 12px;
   text-align: right;
   line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 「差 +3,900」の「差」と、手前の席の「差の基準」 */
+.diff-label {
+  margin-right: 3px;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .riichi-btn {
@@ -1580,7 +1653,7 @@ details.more.open-card > summary {
 
 /* 「終了」のボタンの上に小さく出す理由（飛び／全局終了） */
 .end-why {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--minus);
 }
@@ -2146,7 +2219,7 @@ details.more.open-card > summary {
 }
 
 .rank-key {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2198,7 +2271,7 @@ details.more.open-card > summary {
 }
 
 .rank-detail dt {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -2735,7 +2808,7 @@ details.more.open-card > summary {
     height: auto;
     min-height: 44px;
     padding: 0;
-    font-size: 10.5px;
+    font-size: 12px;
   }
 
   .tab.on::before {
@@ -2913,7 +2986,7 @@ details.more.open-card > summary {
 
   .center-pot {
     margin-top: 2px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .center-pot b {

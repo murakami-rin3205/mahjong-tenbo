@@ -47,6 +47,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
   const hint = endHint(game);
   const reason = endReason(game);
   const close = () => setDialog(null);
+  const viewerName = room.players.find((x) => x.id === game.seats[viewer])?.name ?? "人";
 
   // 自分（視点の人）を手前に置き、反時計回りに 下家 → 対面 → 上家
   const positions = n === 4 ? ["bottom", "right", "top", "left"] : ["bottom", "right", "left"];
@@ -57,6 +58,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
     const wind = WINDS[(seat - dealer + n) % n];
     const isDealer = seat === dealer;
     const riichi = game.riichi[seat];
+    const diff = game.scores[seat] - game.scores[viewer];
     return (
       <div key={seat} className={`seat pos-${pos}${isDealer ? " is-dealer" : ""}${riichi ? " is-riichi" : ""}`}>
         <div className="seat-info">
@@ -70,9 +72,16 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
           </div>
           <div className="seat-points">
             <div className={`seat-score num${game.scores[seat] < 0 ? " minus" : ""}`}>{fmt(game.scores[seat])}</div>
-            <div className="seat-diff">
-              {seat === viewer ? <span className="muted">手前</span> : <Delta value={game.scores[seat] - game.scores[viewer]} />}
-            </div>
+            {seat === viewer ? (
+              <div className="seat-diff" title="ほかの席の「差」は、この席の点数との差です">
+                <span className="diff-label">差の基準</span>
+              </div>
+            ) : (
+              <div className="seat-diff" title={`手前の${viewerName}さんとの点数の差`}>
+                <span className="diff-label">差</span>
+                <Delta value={diff} />
+              </div>
+            )}
           </div>
         </div>
         <button
@@ -157,7 +166,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
       </div>
 
       <div className="viewer-row">
-        <span className="muted">手前に表示する人</span>
+        <span className="muted">手前に表示する人（点差の基準）</span>
         <div className="chips tight" role="group" aria-label="手前に表示する人">
           {game.seats.map((id, seat) => (
             <button key={id} type="button" className={`chip small${seat === viewer ? " on" : ""}`} aria-pressed={seat === viewer} onClick={() => setViewer(seat)}>
@@ -167,7 +176,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
         </div>
       </div>
       <p className="muted small">
-        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。点数の近くの小さい数字は、手前の人との点差です。
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
       </p>
 
