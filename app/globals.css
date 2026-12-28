@@ -2484,6 +2484,14 @@ details.more.open-card > summary {
   gap: 12px;
 }
 
+/* 「LINE などで送る」：広い画面では横いっぱいに伸ばさない */
+@media (min-width: 640px) {
+  .share-send {
+    align-self: center;
+    min-width: 320px;
+  }
+}
+
 .share-url {
   display: flex;
   gap: 8px;
