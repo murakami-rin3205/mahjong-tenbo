@@ -9,13 +9,16 @@ import type { AwakeState } from "./useKeepAwake";
 import type { RoomApi } from "./useRoom";
 
 /** 共有用の URL と QR コード */
-export function SharePanel({ notify }: { notify: (m: string, kind?: "info" | "error") => void }) {
+export function SharePanel({ notify, roomName }: { notify: (m: string, kind?: "info" | "error") => void; roomName?: string }) {
   const [url, setUrl] = useState("");
   const [qr, setQr] = useState("");
+  // スマホの「共有」の画面（LINE・メールなどを選べる）が使えるか
+  const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
     const u = `${window.location.origin}${window.location.pathname}`;
     setUrl(u);
+    setCanShare(typeof navigator.share === "function");
     let cancelled = false;
     import("qrcode")
       .then((QR) => QR.toDataURL(u, { margin: 1, width: 440, errorCorrectionLevel: "M" }))
@@ -39,14 +42,35 @@ export function SharePanel({ notify }: { notify: (m: string, kind?: "info" | "er
     }
   };
 
+  const send = async () => {
+    try {
+      await navigator.share({
+        title: roomName ? `${roomName}｜点棒ノート` : "点棒ノート",
+        text: roomName ? `麻雀の点数の共有です（${roomName}）。開くと、同じ点数を見て入力できます。` : "麻雀の点数の共有です。開くと、同じ点数を見て入力できます。",
+        url,
+      });
+    } catch (e) {
+      // 送るのをやめた時（AbortError）は何もしない
+      if ((e as { name?: string } | null)?.name !== "AbortError") notify("共有の画面を開けませんでした。「コピー」を使ってください。", "error");
+    }
+  };
+
   return (
     <div className="share">
       <p className="note">
         この URL を知っている人は、だれでも同じ点数を見て、操作できます。仲間にだけ送ってください。
       </p>
+      {canShare ? (
+        <button type="button" className="btn primary big share-send" onClick={send} disabled={!url}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          LINE などで送る
+        </button>
+      ) : null}
       <div className="share-url">
         <input className="input" readOnly value={url} aria-label="この部屋の URL" onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="btn primary" onClick={copy}>
+        <button type="button" className={`btn${canShare ? "" : " primary"}`} onClick={copy}>
           コピー
         </button>
       </div>
@@ -107,7 +131,7 @@ export function SettingsTab({
     <div className="stack">
       <section className="card">
         <h2 className="card-title big">この部屋を共有する</h2>
-        <SharePanel notify={notify} />
+        <SharePanel notify={notify} roomName={room.name} />
       </section>
 
       <section className="card">

@@ -88,10 +88,82 @@ function Ranking({ stats, mode }: { stats: PlayerStat[]; mode: "all" | 3 | 4 }) 
   const arrow = (k: StatKey) => (k === key ? (dir === "asc" ? "▲" : "▼") : "");
 
   if (stats.length === 0) return <p className="muted">この条件に当てはまる成績がありません。</p>;
+
+  // スマホ用（カード表示）：並べ替えは見出しの代わりに、選ぶ欄で行う
+  const sortOptions: { key: StatKey; label: string; first: "asc" | "desc" }[] = [
+    { key: "name", label: "名前", first: "asc" },
+    ...columns.map((c) => ({ key: c.key, label: c.label, first: c.first })),
+  ];
+  const dirLabel = key === "name" ? (dir === "asc" ? "あいうえお順" : "逆の順") : dir === "desc" ? "大きい順" : "小さい順";
+  // カードの1行目・2行目にもともと出ている項目以外で並べた時は、その項目を右に出す
+  const extra = ["name", "totalPtT", "games", "avgRank"].includes(key) ? null : (columns.find((c) => c.key === key) ?? null);
+
   return (
     <>
-      <p className="muted small">見出しを押すと、その項目で並べ替えます。もう一度押すと逆順になります。</p>
-      <div className="table-wrap">
+      <div className="rank-narrow">
+        <div className="rank-sort">
+          <label className="rank-sort-label" htmlFor="rank-sort">
+            並べ替え
+          </label>
+          <select
+            id="rank-sort"
+            className="input"
+            value={key}
+            onChange={(e) => {
+              const o = sortOptions.find((x) => x.key === e.target.value);
+              if (o) {
+                setKey(o.key);
+                setDir(o.first);
+              }
+            }}
+          >
+            {sortOptions.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn rank-dir" onClick={() => setDir(dir === "asc" ? "desc" : "asc")} aria-label={`並び順を逆にする（いまは${dirLabel}）`}>
+            {dirLabel} {dir === "asc" ? "▲" : "▼"}
+          </button>
+        </div>
+        <ol className="rank-cards">
+          {sorted.map((s, i) => (
+            <li key={s.playerId}>
+              <details className="rank-card">
+                <summary>
+                  <span className="rank-no num">{i + 1}</span>
+                  <span className="rank-main">
+                    <span className="rank-name">
+                      <ColorDot color={s.color} />
+                      <span className="rank-name-text">{s.name}</span>
+                    </span>
+                    <span className="rank-sub">
+                      {s.games}戦・平均順位 {s.avgRank.toFixed(2)}
+                    </span>
+                  </span>
+                  <span className="rank-total">
+                    <b className={`num ${s.totalPtT > 0 ? "plus" : s.totalPtT < 0 ? "minus" : ""}`}>{fmtPt(s.totalPtT)}</b>
+                    <span className={`rank-key num${extra ? " on" : ""}`}>{extra ? <>{extra.label} {extra.render(s)}</> : "合計"}</span>
+                  </span>
+                  <span className="rank-chevron" aria-hidden="true" />
+                </summary>
+                <dl className="rank-detail">
+                  {columns.map((c) => (
+                    <div key={c.key} className={c.key === key ? "sorted" : undefined}>
+                      <dt>{c.label}</dt>
+                      <dd className="num">{c.render(s)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </li>
+          ))}
+        </ol>
+        <p className="muted small">名前を押すと、くわしい成績が開きます。</p>
+      </div>
+      <p className="muted small rank-wide">見出しを押すと、その項目で並べ替えます。もう一度押すと逆順になります。</p>
+      <div className="table-wrap rank-wide">
         <table className="rank-table">
           <thead>
             <tr>
@@ -223,7 +295,7 @@ function ManualAdd({ room, api, onClose }: { room: Room; api: RoomApi; onClose: 
       <Field label="対局した日時">
         <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} aria-label="対局した日時" />
       </Field>
-      <Field label="最終の点数（起家から順に）" hint={`同点の時は、上の行の人が上の順位になります。計算に使うルール：${rulesSummary(rules)}`}>
+      <Field label="最終の点数（起家から順に）" hint={`マイナスの点数は「±」を押して入れます。同点の時は、上の行の人が上の順位になります。計算に使うルール：${rulesSummary(rules)}`}>
         {Array.from({ length: mode }, (_, i) => (
           <div key={i} className="manual-row">
             <select
@@ -351,7 +423,7 @@ export function ResultsTab({
             onChange={changeView}
             label="表示の切り替え"
           />
-          <div className="btn-row">
+          <div className="btn-row results-tools">
             <button type="button" className="btn small" onClick={() => setAdding(true)}>
               結果だけを入力
             </button>

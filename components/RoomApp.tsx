@@ -156,7 +156,7 @@ export function RoomApp({ roomId }: { roomId: string }) {
 
       {sharing ? (
         <Modal title="この部屋を共有する" onClose={() => setSharing(false)}>
-          <SharePanel notify={notify} />
+          <SharePanel notify={notify} roomName={room.name} />
         </Modal>
       ) : null}
 

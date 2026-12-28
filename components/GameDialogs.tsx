@@ -445,7 +445,7 @@ export function EditDialog({ room, game, api, onClose }: DialogProps) {
       onClose={onClose}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={!sim?.ok} pending={api.pending} label="この内容に直す" />}
     >
-      <p className="note">点数・局・本場・供託を直接書き換えます。入力を間違えた時の訂正に使ってください。</p>
+      <p className="note">点数・局・本場・供託を直接書き換えます。入力を間違えた時の訂正に使ってください。マイナスの点数は、左の「±」を押して入れます。</p>
       {game.seats.map((_, seat) => (
         <div key={seat} className="edit-row">
           <span className="edit-name">

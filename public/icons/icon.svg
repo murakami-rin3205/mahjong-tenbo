@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#efe9d8"/>
+    </linearGradient>
+    <clipPath id="tileClip">
+      <rect x="136" y="96" width="240" height="320" rx="34"/>
+    </clipPath>
+  </defs>
+  <!-- 背景（チャコール）。角は端末側で丸められるので、四角のまま塗りつぶす -->
+  <rect width="512" height="512" fill="#17181A"/>
+  <!-- 麻雀牌 -->
+  <g clip-path="url(#tileClip)">
+    <rect x="136" y="96" width="240" height="320" fill="url(#tile)"/>
+    <rect x="136" y="384" width="240" height="32" fill="#F5820A"/>
+  </g>
+  <!-- 「中」：書体に頼らず、図形で描く -->
+  <rect x="190" y="192" width="132" height="92" rx="6" fill="none" stroke="#c4241c" stroke-width="24"/>
+  <rect x="244" y="136" width="24" height="216" rx="5" fill="#c4241c"/>
+</svg>

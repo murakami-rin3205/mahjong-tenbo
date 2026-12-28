@@ -111,7 +111,10 @@ export function Delta({ value, unit = "" }: { value: number; unit?: string }) {
   );
 }
 
-/** 点数の入力欄（100点単位。マイナスも入れられる） */
+/**
+ * 点数の入力欄（100点単位）。
+ * スマホの数字キーボードにはマイナスのキーが無いので、マイナスを入れられる欄には「±」のボタンを付ける。
+ */
 export function PointsInput({
   value,
   onChange,
@@ -123,18 +126,38 @@ export function PointsInput({
   ariaLabel: string;
   allowNegative?: boolean;
 }) {
-  return (
+  const input = (
     <input
       className="input num"
       type="text"
-      inputMode={allowNegative ? "text" : "numeric"}
+      inputMode="numeric"
       value={value}
       aria-label={ariaLabel}
       onChange={(e) => {
         const raw = e.target.value.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−ー―]/g, "-");
-        onChange(raw.replace(allowNegative ? /[^0-9-]/g : /[^0-9]/g, ""));
+        if (!allowNegative) return onChange(raw.replace(/[^0-9]/g, ""));
+        // マイナスは先頭の1つだけ残す
+        const digits = raw.replace(/[^0-9]/g, "");
+        onChange(raw.trimStart().startsWith("-") ? `-${digits}` : digits);
       }}
     />
+  );
+  if (!allowNegative) return input;
+  const negative = value.startsWith("-");
+  return (
+    <span className="points-signed">
+      <button
+        type="button"
+        className={`sign-btn${negative ? " on" : ""}`}
+        aria-pressed={negative}
+        aria-label={`${ariaLabel}をマイナスにする`}
+        title="プラス／マイナスを切り替える"
+        onClick={() => onChange(negative ? value.slice(1) : `-${value}`)}
+      >
+        ±
+      </button>
+      {input}
+    </span>
   );
 }
 

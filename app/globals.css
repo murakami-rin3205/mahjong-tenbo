@@ -320,6 +320,41 @@ a {
   text-align: right;
 }
 
+/* マイナスも入れられる点数の欄（左に「±」のボタン） */
+.points-signed {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.points-signed .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 10px;
+}
+
+.sign-btn {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 1.5px solid #c9cdd4;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink2);
+}
+
+.sign-btn.on {
+  background: var(--minus);
+  border-color: var(--minus);
+  color: #fff;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -454,6 +489,12 @@ a {
 
   .chips.seats.n3:not(.with-pot) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* 受け渡し（4人＋供託）：5つを1行に並べて、窓のスクロールを減らす */
+  .chips.seats.n4.with-pot {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .chips.seats .chip {
@@ -1959,6 +2000,214 @@ details.more.open-card > summary {
   margin: 0 -4px;
 }
 
+/* ランキング：スマホではカード、広い画面では表 */
+.rank-narrow {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .rank-narrow {
+    display: block;
+  }
+
+  .rank-wide {
+    display: none;
+  }
+}
+
+/* 成績の上の3つのボタン：スマホでは1行に収める */
+@media (max-width: 639px) {
+  .results-tools {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .results-tools .btn.small {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 12.5px;
+  }
+}
+
+.rank-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rank-sort-label {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.rank-sort .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.rank-dir {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+}
+
+.rank-cards {
+  list-style: none;
+  margin: 10px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rank-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.rank-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 10px 8px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rank-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rank-no {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink2);
+}
+
+.rank-cards > li:first-child .rank-no {
+  color: var(--accent-dark);
+}
+
+.rank-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rank-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.rank-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  line-height: 1.25;
+}
+
+.rank-total b {
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.rank-key {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rank-key.on {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #fff8ee;
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+.rank-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 3px 2px;
+  border-right: 2px solid #9aa0a8;
+  border-bottom: 2px solid #9aa0a8;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.rank-card[open] .rank-chevron {
+  margin-bottom: -3px;
+  transform: rotate(-135deg);
+}
+
+.rank-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 0 0 12px 12px;
+}
+
+.rank-detail > div {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.rank-detail > div.sorted {
+  background: #fff8ee;
+  box-shadow: inset 0 0 0 1px #f3d4a6;
+}
+
+.rank-detail dt {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rank-detail dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .rank-table {
   border-collapse: collapse;
   width: 100%;
@@ -2331,6 +2580,418 @@ details.more.open-card > summary {
 .features li b {
   display: block;
   color: var(--ink);
+}
+
+/* ── 指で押しやすい大きさ（スマホ・タブレット）：押せるものは高さ44px以上にそろえる ── */
+@media (max-width: 759px), (pointer: coarse) {
+  .btn,
+  .btn.small,
+  .input,
+  .seg button,
+  .pick.small,
+  .pick-grid .pick.small,
+  .chip,
+  .chip.small,
+  .th-btn,
+  .riichi-btn {
+    min-height: 44px;
+  }
+
+  .btn.small {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .seg button {
+    min-width: 48px;
+  }
+
+  .chip.small {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .stepper .btn {
+    width: 44px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .link-btn {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  details.more > summary {
+    padding: 11px 0;
+  }
+
+  .check {
+    min-height: 44px;
+  }
+
+  /* 上の帯：ボタンを大きくした分、余白を詰めて高さ（54px）は変えない */
+  .app-head {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  /* 「中」のマーク（トップへ戻る）は、見た目はそのままで押せる範囲だけ広げる */
+  .brand {
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0 -7px;
+  }
+}
+
+/* ── スマホの横向き（縦が短い画面） ──
+   上の帯を細く、画面の切り替えは左の縦の帯にして、縦の広さを卓にまわす。
+   卓とボタン（ツモ・ロン・流局）を左右に並べて、スクロールなしで全部の席が見えるようにする。 */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 999px) {
+  :root {
+    --rail-w: 62px;
+  }
+
+  .app-head {
+    min-height: 44px;
+    margin-left: var(--rail-w);
+    padding: 0 10px 0 12px;
+  }
+
+  .brand {
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0 -7px;
+  }
+
+  .brand-mark {
+    width: 25px;
+    height: 32px;
+    font-size: 16px;
+    border-bottom-width: 3px;
+  }
+
+  .head-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .head-name {
+    font-size: 15px;
+  }
+
+  .sync {
+    flex: none;
+  }
+
+  /* 見た目は小さく、押せる範囲は上下に広げる */
+  .app-head .btn {
+    position: relative;
+    min-height: 34px;
+  }
+
+  .app-head .btn::after {
+    content: "";
+    position: absolute;
+    inset: -6px -8px;
+  }
+
+  .tabs {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: var(--rail-w);
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .tab {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 1px;
+    height: auto;
+    min-height: 44px;
+    padding: 0;
+    font-size: 10.5px;
+  }
+
+  .tab.on::before {
+    top: 16%;
+    bottom: 16%;
+    left: 0;
+    right: auto;
+    width: 3px;
+    height: auto;
+    border-radius: 0 3px 3px 0;
+  }
+
+  .live-dot {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 10px);
+  }
+
+  .app-main {
+    max-width: none;
+    margin: 0 0 0 var(--rail-w);
+    padding: 5px 10px 16px;
+  }
+
+  .app .toasts,
+  .app:has(.game-dock) .toasts {
+    left: var(--rail-w);
+    bottom: 10px;
+  }
+
+  /* 対局：左に卓、右にツモ・ロン・流局。そのほかの操作は下に続く */
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(128px, 23%, 190px);
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .game-table {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .game-dock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .game-side {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .actions-main,
+  .actions-main.with-end {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+
+  .actions-main .btn.big {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 19px;
+  }
+
+  .actions-main .btn.end {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  /* 卓：手前と対面は横長、左右は縦に積む */
+  .felt {
+    grid-template-columns: minmax(0, 1fr) minmax(76px, 0.42fr) minmax(0, 1fr);
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 16px;
+  }
+
+  .seat {
+    gap: 1px;
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+
+  .seat-head,
+  .seat.pos-left .seat-head,
+  .seat.pos-right .seat-head {
+    flex-wrap: nowrap;
+    gap: 2px 6px;
+  }
+
+  .wind {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  .seat-name,
+  .seat.pos-left .seat-name,
+  .seat.pos-right .seat-name {
+    order: 0;
+    flex: 1 1 0;
+    font-size: 13.5px;
+  }
+
+  .seat.pos-left .rank-badge,
+  .seat.pos-right .rank-badge {
+    margin-left: 0;
+  }
+
+  .seat-points {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .seat-score {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .seat-diff {
+    min-height: 0;
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .riichi-btn {
+    min-height: 44px;
+    margin-top: 2px;
+  }
+
+  .seat.pos-top,
+  .seat.pos-bottom {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    width: min(100%, 340px);
+  }
+
+  .seat.pos-top .seat-info,
+  .seat.pos-bottom .seat-info {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .seat.pos-top .riichi-btn,
+  .seat.pos-bottom .riichi-btn {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+    width: 98px;
+    min-height: 44px;
+    margin-top: 0;
+  }
+
+  .center {
+    padding: 5px 2px;
+  }
+
+  .center-round {
+    font-size: 18px;
+  }
+
+  .center-honba {
+    font-size: 13px;
+  }
+
+  .center-pot {
+    margin-top: 2px;
+    font-size: 11.5px;
+  }
+
+  .center-pot b {
+    font-size: 14px;
+  }
+
+  /* 入力の窓：画面の中央に出す。点数の要約と確定ボタンは右の列にいつも見えている */
+  .modal-back {
+    align-items: center;
+    padding: 6px;
+  }
+
+  .modal {
+    max-width: 620px;
+    max-height: calc(100dvh - 12px);
+    border-radius: 14px;
+  }
+
+  .modal-head {
+    padding: 0 4px 0 14px;
+  }
+
+  .modal-body {
+    padding: 8px 14px 12px;
+  }
+
+  .modal-foot {
+    padding: 8px 12px 10px;
+  }
+
+  .modal:has(> .modal-summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 252px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-width: 900px;
+  }
+
+  .modal:has(> .modal-summary) > .modal-head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .modal:has(> .modal-summary) > .modal-body {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    border-right: 1px solid var(--line);
+  }
+
+  .modal:has(> .modal-summary) > .modal-summary {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+    padding: 8px 10px 0;
+    border-top: 0;
+    overflow-y: auto;
+  }
+
+  .modal:has(> .modal-summary) > .modal-foot {
+    grid-column: 2;
+    grid-row: 3;
+    gap: 8px;
+    padding: 8px 10px 10px;
+    border-top: 0;
+  }
+
+  .modal:has(> .modal-summary) > .modal-foot .btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  /* 右の列は縦に余裕があるので、2列に並べて確定後の点数も出す */
+  .modal:has(> .modal-summary) .pv {
+    --pv-h: 0px;
+    justify-content: flex-start;
+  }
+
+  .modal:has(> .modal-summary) .pv-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .modal:has(> .modal-summary) .pv-after {
+    display: block;
+  }
 }
 
 @media print {
