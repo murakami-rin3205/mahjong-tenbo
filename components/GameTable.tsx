@@ -89,11 +89,19 @@ export function GameTable({
   const reason = endReason(game);
   const close = () => setDialog(null);
 
-  // リーチの音は、先に読み込んでおく（押してすぐ鳴るように）
-  useEffect(() => preloadRiichiSound(riichiVoice), [riichiVoice]);
-  /** リーチする／取り消す。リーチした時は、押したこの端末で効果音と声を鳴らす */
+  /** その席の人の声。その人が決めていなければ、この端末の設定の声。端末が「鳴らさない」なら鳴らさない */
+  const voiceOf = (seat: number): RiichiVoice => {
+    if (riichiVoice === "off") return "off";
+    return room.players.find((p) => p.id === game.seats[seat])?.voice ?? riichiVoice;
+  };
+  const seatVoices = game.seats.map((_, seat) => voiceOf(seat)).join(",");
+  // リーチの音は、席の人の声ぶんを先に読み込んでおく（押してすぐ鳴るように）
+  useEffect(() => {
+    for (const v of new Set(seatVoices.split(","))) preloadRiichiSound(v as RiichiVoice);
+  }, [seatVoices]);
+  /** リーチする／取り消す。リーチした時は、押したこの端末で、効果音とその人の声を鳴らす */
   const toggleRiichi = (seat: number, on: boolean) => {
-    const stop = on ? playRiichiSound(riichiVoice) : null;
+    const stop = on ? playRiichiSound(voiceOf(seat)) : null;
     void api.dispatch({ type: "riichi", seat, on }).then((ok) => {
       if (!ok) stop?.(); // リーチできなかった時は、音を止める
     });
@@ -240,7 +248,7 @@ export function GameTable({
         </div>
       </div>
       <p className="muted small">
-        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、効果音と声が鳴ります（「設定」で変えられます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、効果音とその人の声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         「卓の真ん中に置いて、みんなで見る」を押すと、それぞれの席の人の向きで点数とボタンが出ます。スマホの下の辺を、手前に表示する人（{viewerName}さん）に向けて置いてください。
         {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
       </p>

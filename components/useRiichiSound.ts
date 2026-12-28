@@ -2,9 +2,10 @@
 // リーチした時の「効果音＋声」。リーチのボタンを押した端末で鳴らす。
 // 音のファイルは scripts/sound で作って public/sounds に置いてある。
 import { useCallback, useEffect, useState } from "react";
+import type { PlayerVoice } from "@/lib/types";
 
-/** m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性／off＝鳴らさない */
-export type RiichiVoice = "m" | "f" | "girl" | "senior" | "off";
+/** 声の種類（m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性）か、off＝鳴らさない */
+export type RiichiVoice = PlayerVoice | "off";
 
 /** 設定の画面に出す、声の種類（この順に並べる） */
 export const RIICHI_VOICES: { value: RiichiVoice; label: string }[] = [
@@ -15,8 +16,11 @@ export const RIICHI_VOICES: { value: RiichiVoice; label: string }[] = [
   { value: "off", label: "鳴らさない" },
 ];
 
+/** 対局者ひとりずつに決められる声の種類（「鳴らさない」は入らない） */
+export const PLAYER_VOICE_OPTIONS = RIICHI_VOICES.filter((o): o is { value: PlayerVoice; label: string } => o.value !== "off");
+
 const KEY = "mj:riichi-sound";
-const FILES: Record<Exclude<RiichiVoice, "off">, string> = {
+const FILES: Record<PlayerVoice, string> = {
   m: "/sounds/riichi-m.mp3",
   f: "/sounds/riichi-f.mp3",
   girl: "/sounds/riichi-girl.mp3",
@@ -27,7 +31,11 @@ function isVoice(v: string | null): v is RiichiVoice {
   return RIICHI_VOICES.some((o) => o.value === v);
 }
 
-/** 「リーチした時の音と声」を、この端末に覚えておく（はじめは20代の男性の声） */
+/**
+ * 「リーチした時の音と声」を、この端末に覚えておく（はじめは20代の男性の声）。
+ * 対局者が自分の声を決めている時はその声が鳴り、決めていない人はここで選んだ声が鳴る。
+ * 「鳴らさない」にした端末では、誰の声も鳴らない。
+ */
 export function useRiichiSoundSetting(): [RiichiVoice, (v: RiichiVoice) => void] {
   const [voice, setVoice] = useState<RiichiVoice>("m");
   useEffect(() => {

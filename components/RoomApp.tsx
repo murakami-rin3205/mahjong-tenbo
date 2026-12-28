@@ -152,7 +152,7 @@ export function RoomApp({ roomId }: { roomId: string }) {
           )
         ) : null}
         {tab === "results" ? <ResultsTab room={room} results={results} loaded={api.resultsLoaded} api={api} notify={notify} /> : null}
-        {tab === "players" ? <PlayersTab room={room} results={results} api={api} /> : null}
+        {tab === "players" ? <PlayersTab room={room} results={results} api={api} riichiVoice={riichiVoice} /> : null}
         {tab === "calc" ? <CalcTab room={room} /> : null}
         {tab === "settings" ? <SettingsTab
             room={room}

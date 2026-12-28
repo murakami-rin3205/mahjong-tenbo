@@ -306,6 +306,35 @@ test("入力の誤りは受け付けない", () => {
   assert.throws(() => applyAction(room, { type: "player_add", name: "   " }, ctx), ActionError);
 });
 
+test("対局者ごとにリーチの声を決められる", () => {
+  let room = newRoom("r", "", ctx.now);
+  room = applyAction(room, { type: "player_add", name: "A" }, ctx).room;
+  room = applyAction(room, { type: "player_add", name: "B" }, ctx).room;
+  const [a, b] = room.players;
+  assert.equal(a.voice, undefined); // はじめは決めていない
+
+  room = applyAction(room, { type: "player_voice", id: a.id, voice: "girl" }, ctx).room;
+  room = applyAction(room, { type: "player_voice", id: b.id, voice: "senior" }, ctx).room;
+  assert.equal(room.players[0].voice, "girl");
+  assert.equal(room.players[1].voice, "senior");
+
+  // 名前などを変えても、声はそのまま
+  room = applyAction(room, { type: "player_update", id: a.id, name: "A2", kana: "", memo: "", color: a.color }, ctx).room;
+  assert.equal(room.players[0].voice, "girl");
+
+  // 同じ声をもう一度選んでも、変わらない
+  assert.equal(applyAction(room, { type: "player_voice", id: a.id, voice: "girl" }, ctx).changed, false);
+
+  // 「決めない」に戻せる
+  room = applyAction(room, { type: "player_voice", id: a.id, voice: null }, ctx).room;
+  assert.equal(room.players[0].voice, undefined);
+  assert.equal("voice" in room.players[0], false);
+
+  // 無い種類・無い人は受け付けない
+  assert.throws(() => applyAction(room, { type: "player_voice", id: a.id, voice: "robot" } as unknown as Action, ctx), ActionError);
+  assert.throws(() => applyAction(room, { type: "player_voice", id: "nobody", voice: "m" }, ctx), ActionError);
+});
+
 test("対局の結果を消すと集計から外れ、元に戻せる", async () => {
   const { computeStats, filterResults } = await import("../lib/stats.ts");
   const all = { mode: "all" as const, from: null, to: null };

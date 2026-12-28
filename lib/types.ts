@@ -34,6 +34,9 @@ export interface Rules {
   potToTop: boolean;
 }
 
+/** リーチの時の声の種類（m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性） */
+export type PlayerVoice = "m" | "f" | "girl" | "senior";
+
 /** 対局者 */
 export interface Player {
   id: string;
@@ -46,6 +49,8 @@ export interface Player {
   createdAt: number;
   /** 論理削除 */
   deleted: boolean;
+  /** この人がリーチした時の声。決めていない時は無し（鳴らす端末の「設定」の声になる） */
+  voice?: PlayerVoice;
 }
 
 /** 和了の大きさ */
@@ -168,6 +173,7 @@ export type Action =
   | { type: "player_add"; name: string; kana?: string; memo?: string; color?: string }
   | { type: "player_update"; id: string; name: string; kana: string; memo: string; color: string }
   | { type: "player_set_deleted"; id: string; deleted: boolean }
+  | { type: "player_voice"; id: string; voice: PlayerVoice | null }
   | { type: "defaults_set"; rules: Rules }
   | { type: "game_start"; seats: string[]; rules: Rules }
   | { type: "game_cancel"; baseSeq: number }

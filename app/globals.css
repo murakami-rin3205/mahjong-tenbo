@@ -2053,6 +2053,56 @@ details.more.open-card > summary {
   margin-right: 2px;
 }
 
+/* 対局者：その人のリーチの声を選ぶ行（名前と「編集」の下に、横いっぱいで1行） */
+.player-list li.with-voice {
+  flex-wrap: wrap;
+}
+
+.player-list li.with-voice .player-main {
+  flex: 1 1 0;
+}
+
+.player-voice {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-voice label {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.player-voice .input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.player-voice .btn {
+  flex: none;
+}
+
+/* スマホの幅では、「リーチの声」の見出しを上の行にして、選ぶ欄を広く取る（声の名前が切れないように） */
+@media (max-width: 479px) {
+  .player-voice {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .player-voice label {
+    flex: 1 1 100%;
+  }
+
+  .player-voice .input {
+    max-width: none;
+  }
+}
+
 .player-stat {
   font-size: 13px;
   color: var(--ink2);

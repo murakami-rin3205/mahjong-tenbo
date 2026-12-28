@@ -8,6 +8,7 @@ import type {
   LogKind,
   Mode,
   Player,
+  PlayerVoice,
   ResultEntry,
   Room,
   Rules,
@@ -48,6 +49,9 @@ export const PLAYER_COLORS = [
   "#1AA6A6",
   "#6B7280",
 ];
+
+/** リーチの時の声の種類 */
+export const PLAYER_VOICES: PlayerVoice[] = ["m", "f", "girl", "senior"];
 
 const MAX_PLAYERS = 200;
 const RIICHI = 1000;
@@ -415,6 +419,21 @@ function run(room: Room, action: Action, ctx: ApplyContext, resultOps: ResultOp[
         throw new ActionError("同じ名前の対局者がいるため、元に戻せません。先に名前を変えてください。");
       }
       p.deleted = deleted;
+      return true;
+    }
+
+    case "player_voice": {
+      const p = room.players.find((x) => x.id === action.id);
+      if (!p) throw new ActionError("対局者が見つかりません。");
+      if (action.voice === null) {
+        // 決めない（鳴らす端末の「設定」の声にする）
+        if (p.voice === undefined) return false;
+        delete p.voice;
+        return true;
+      }
+      if (!PLAYER_VOICES.includes(action.voice)) throw new ActionError("声の種類が正しくありません。");
+      if (p.voice === action.voice) return false;
+      p.voice = action.voice;
       return true;
     }
 

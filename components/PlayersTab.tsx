@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { fmtPt } from "@/lib/format";
 import { PLAYER_COLORS } from "@/lib/room";
 import { computeStats } from "@/lib/stats";
-import type { GameResult, Player, Room } from "@/lib/types";
+import type { GameResult, Player, PlayerVoice, Room } from "@/lib/types";
 import { ColorDot, Field, Modal } from "./ui";
+import { PLAYER_VOICE_OPTIONS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
 function EditPlayer({ player, room, api, onClose }: { player: Player; room: Room; api: RoomApi; onClose: () => void }) {
@@ -69,7 +71,18 @@ function EditPlayer({ player, room, api, onClose }: { player: Player; room: Room
   );
 }
 
-export function PlayersTab({ room, results, api }: { room: Room; results: GameResult[]; api: RoomApi }) {
+export function PlayersTab({
+  room,
+  results,
+  api,
+  riichiVoice,
+}: {
+  room: Room;
+  results: GameResult[];
+  api: RoomApi;
+  /** この端末の設定の声（声を決めていない人は、この声が鳴る） */
+  riichiVoice: RiichiVoice;
+}) {
   const [name, setName] = useState("");
   const [kana, setKana] = useState("");
   const [memo, setMemo] = useState("");
@@ -119,11 +132,16 @@ export function PlayersTab({ room, results, api }: { room: Room; results: GameRe
         {active.length === 0 ? (
           <p className="muted">まだ登録がありません。上の欄から登録してください。</p>
         ) : (
+          <p className="muted small">
+            「リーチの声」で、その人がリーチした時に鳴る声を1人ずつ決められます（全員の画面に反映されます）。「決めない」の人は、鳴らす端末の「設定」で選んだ声になります。
+          </p>
+        )}
+        {active.length === 0 ? null : (
           <ul className="player-list">
             {active.map((p) => {
               const s = stats.get(p.id);
               return (
-                <li key={p.id}>
+                <li key={p.id} className="with-voice">
                   <div className="player-main">
                     <div className="player-name">
                       <ColorDot color={p.color} />
@@ -146,6 +164,36 @@ export function PlayersTab({ room, results, api }: { room: Room; results: GameRe
                   <button type="button" className="btn small" onClick={() => setEditing(p.id)}>
                     編集
                   </button>
+                  <div className="player-voice">
+                    <label htmlFor={`voice-${p.id}`}>リーチの声</label>
+                    <select
+                      id={`voice-${p.id}`}
+                      className="input"
+                      value={p.voice ?? ""}
+                      disabled={api.pending}
+                      onChange={(e) => {
+                        const voice = (e.target.value || null) as PlayerVoice | null;
+                        if (voice) preloadRiichiSound(voice);
+                        void api.dispatch({ type: "player_voice", id: p.id, voice });
+                      }}
+                    >
+                      <option value="">決めない</option>
+                      {PLAYER_VOICE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn small"
+                      disabled={(p.voice ?? riichiVoice) === "off"}
+                      aria-label={`${p.name}さんのリーチの声を試しに鳴らす`}
+                      onClick={() => playRiichiSound(p.voice ?? riichiVoice)}
+                    >
+                      試す
+                    </button>
+                  </div>
                 </li>
               );
             })}
