@@ -1,6 +1,6 @@
 "use client";
 // 成績（ランキング・対局の履歴）。たまった成績を、条件でしぼって並べ替える。
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { fmt, fmtDate, fmtDateTime, fmtPt, toDateInput, toLocalInput } from "@/lib/format";
 import { standing } from "@/lib/room";
@@ -8,6 +8,8 @@ import { rulesSummary } from "@/lib/rules";
 import { computeStats, filterResults, resultsToCsv, sortStats } from "@/lib/stats";
 import type { PlayerStat, ResultFilter, StatKey } from "@/lib/stats";
 import type { GameResult, Mode, Room } from "@/lib/types";
+import { ResultDeleteDialog } from "./ResultDelete";
+import type { Notify } from "./ResultDelete";
 import { ColorDot, Delta, Field, Modal, parsePoints, PointsInput, Seg } from "./ui";
 import type { RoomApi } from "./useRoom";
 
@@ -268,7 +270,19 @@ function ManualAdd({ room, api, onClose }: { room: Room; api: RoomApi; onClose: 
   );
 }
 
-export function ResultsTab({ room, results, loaded, api }: { room: Room; results: GameResult[]; loaded: boolean; api: RoomApi }) {
+export function ResultsTab({
+  room,
+  results,
+  loaded,
+  api,
+  notify,
+}: {
+  room: Room;
+  results: GameResult[];
+  loaded: boolean;
+  api: RoomApi;
+  notify: Notify;
+}) {
   const [view, setView] = useState<"ranking" | "history">("ranking");
   const [mode, setMode] = useState<"all" | 3 | 4>("all");
   const [period, setPeriod] = useState<Period>("all");
@@ -278,6 +292,10 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
   const [showDeleted, setShowDeleted] = useState(false);
   const [adding, setAdding] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  /** 「結果を消す」から来た時に、消し方の案内を出す */
+  const [guide, setGuide] = useState(false);
+  const historyRef = useRef<HTMLDivElement>(null);
 
   const filter: ResultFilter = useMemo(() => ({ mode, ...periodRange(period, fromDate, toDate) }), [mode, period, fromDate, toDate]);
   const live = useMemo(() => filterResults(results, filter), [results, filter]);
@@ -289,6 +307,21 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
   }, [results, filter, showDeleted, order]);
   const deletedCount = results.filter((r) => r.deleted).length;
   const detailResult = detail ? results.find((r) => r.id === detail) : undefined;
+  const deletingResult = deleting ? results.find((r) => r.id === deleting && !r.deleted) : undefined;
+  const canDelete = results.some((r) => !r.deleted);
+
+  const changeView = (v: "ranking" | "history") => {
+    setView(v);
+    setGuide(false);
+  };
+  const startDelete = () => {
+    setView("history");
+    setGuide(true);
+  };
+  // 案内を出した時は、対局の一覧が見える位置まで動かす
+  useEffect(() => {
+    if (guide && view === "history") historyRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [guide, view]);
 
   const downloadCsv = () => {
     const csv = resultsToCsv([...live].sort((a, b) => a.at - b.at), fmtDateTime);
@@ -301,9 +334,8 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const setDeleted = async (r: GameResult, deleted: boolean) => {
-    if (deleted && !window.confirm(`${fmtDateTime(r.at)} の成績を削除しますか？\n（集計から外れます。あとで元に戻せます）`)) return;
-    await api.dispatch({ type: "result_set_deleted", id: r.id, deleted });
+  const restore = async (r: GameResult) => {
+    if (await api.dispatch({ type: "result_set_deleted", id: r.id, deleted: false })) notify("対局の結果を元に戻しました。");
   };
 
   return (
@@ -316,12 +348,15 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
               { value: "ranking", label: "ランキング" },
               { value: "history", label: "対局の履歴" },
             ]}
-            onChange={setView}
+            onChange={changeView}
             label="表示の切り替え"
           />
           <div className="btn-row">
             <button type="button" className="btn small" onClick={() => setAdding(true)}>
               結果だけを入力
+            </button>
+            <button type="button" className="btn small" onClick={startDelete} disabled={!canDelete}>
+              結果を消す
             </button>
             <button type="button" className="btn small" onClick={downloadCsv} disabled={live.length === 0}>
               CSVで書き出す
@@ -375,7 +410,12 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
         {view === "ranking" ? (
           <Ranking stats={stats} mode={mode} />
         ) : (
-          <>
+          <div ref={historyRef} className="history-area">
+            {guide ? (
+              <p className="note guide" role="status">
+                消したい対局の「この結果を消す」を押してください。消す前に、もう一度確認の画面が出ます。
+              </p>
+            ) : null}
             <div className="row-between wrap">
               <Field label="並び順">
                 <Seg
@@ -391,7 +431,7 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
               {deletedCount > 0 ? (
                 <label className="check">
                   <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
-                  削除した成績も表示する（{deletedCount}件）
+                  消した結果も表示する（{deletedCount}件）
                 </label>
               ) : null}
             </div>
@@ -405,7 +445,7 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
                       <span className="history-date">{fmtDateTime(r.at)}</span>
                       <span className="tag">{r.mode}人</span>
                       {r.source === "manual" ? <span className="tag gray">結果のみ入力</span> : null}
-                      {r.deleted ? <span className="tag red">削除済み</span> : null}
+                      {r.deleted ? <span className="tag red">消した結果</span> : null}
                       {r.note ? <span className="history-note">{r.note}</span> : null}
                     </div>
                     <div className={`history-entries n${r.mode}`}>
@@ -424,20 +464,27 @@ export function ResultsTab({ room, results, loaded, api }: { room: Room; results
                       <button type="button" className="btn small" onClick={() => setDetail(r.id)}>
                         局ごとの記録
                       </button>
-                      <button type="button" className="btn small" disabled={api.pending} onClick={() => setDeleted(r, !r.deleted)}>
-                        {r.deleted ? "元に戻す" : "削除"}
-                      </button>
+                      {r.deleted ? (
+                        <button type="button" className="btn small" disabled={api.pending} onClick={() => restore(r)}>
+                          元に戻す
+                        </button>
+                      ) : (
+                        <button type="button" className="btn small danger-line" onClick={() => setDeleting(r.id)}>
+                          この結果を消す
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-          </>
+          </div>
         )}
       </section>
 
       {adding ? <ManualAdd room={room} api={api} onClose={() => setAdding(false)} /> : null}
       {detailResult ? <ResultDetail result={detailResult} onClose={() => setDetail(null)} /> : null}
+      {deletingResult ? <ResultDeleteDialog result={deletingResult} api={api} notify={notify} onClose={() => setDeleting(null)} /> : null}
     </div>
   );
 }

@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { fmt, fmtPt } from "@/lib/format";
 import { rulesSummary, WINDS } from "@/lib/rules";
 import type { GameResult, Mode, Room, Rules } from "@/lib/types";
+import { ResultDeleteDialog } from "./ResultDelete";
+import type { Notify } from "./ResultDelete";
 import { RulesEditor } from "./RulesEditor";
 import { ColorDot, Seg } from "./ui";
 import type { RoomApi } from "./useRoom";
 
 /** 直前の対局の結果 */
-function LastResult({ result }: { result: GameResult }) {
+function LastResult({ result, onDelete }: { result: GameResult; onDelete: () => void }) {
   const entries = [...result.entries].sort((a, b) => a.rank - b.rank);
   return (
     <section className="card last-result">
@@ -28,12 +30,17 @@ function LastResult({ result }: { result: GameResult }) {
           ))}
         </tbody>
       </table>
-      <p className="muted small">成績に記録しました。「成績」の画面で、これまでの合計や順位を確認できます。</p>
+      <div className="row-between wrap">
+        <p className="muted small">成績に記録しました。「成績」の画面で、これまでの合計や順位を確認できます。</p>
+        <button type="button" className="btn small danger-line" onClick={onDelete}>
+          この結果を消す
+        </button>
+      </div>
     </section>
   );
 }
 
-export function GameSetup({ room, results, api }: { room: Room; results: GameResult[]; api: RoomApi }) {
+export function GameSetup({ room, results, api, notify }: { room: Room; results: GameResult[]; api: RoomApi; notify: Notify }) {
   const active = room.players.filter((p) => !p.deleted);
   const [mode, setMode] = useState<Mode>(room.lastSetup?.mode ?? 4);
   const [seats, setSeats] = useState<(string | null)[]>(() => {
@@ -46,7 +53,10 @@ export function GameSetup({ room, results, api }: { room: Room; results: GameRes
   const [newName, setNewName] = useState("");
   const [autoSeat, setAutoSeat] = useState<string | null>(null);
 
-  const lastResult = room.lastResultId ? results.find((r) => r.id === room.lastResultId) : undefined;
+  const [deleting, setDeleting] = useState(false);
+
+  // 消した結果は「直前の対局の結果」に出さない
+  const lastResult = room.lastResultId ? results.find((r) => r.id === room.lastResultId && !r.deleted) : undefined;
 
   const changeMode = (m: Mode) => {
     setMode(m);
@@ -108,7 +118,8 @@ export function GameSetup({ room, results, api }: { room: Room; results: GameRes
 
   return (
     <div className="setup">
-      {lastResult ? <LastResult result={lastResult} /> : null}
+      {lastResult ? <LastResult result={lastResult} onDelete={() => setDeleting(true)} /> : null}
+      {lastResult && deleting ? <ResultDeleteDialog result={lastResult} api={api} notify={notify} onClose={() => setDeleting(false)} /> : null}
 
       <section className="card">
         <h2 className="card-title big">新しい対局を始める</h2>

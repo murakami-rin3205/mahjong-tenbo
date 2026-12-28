@@ -302,3 +302,41 @@ test("入力の誤りは受け付けない", () => {
   assert.throws(() => applyAction(room, { type: "player_add", name: " A " }, ctx), ActionError);
   assert.throws(() => applyAction(room, { type: "player_add", name: "   " }, ctx), ActionError);
 });
+
+test("対局の結果を消すと集計から外れ、元に戻せる", async () => {
+  const { computeStats, filterResults } = await import("../lib/stats.ts");
+  const all = { mode: "all" as const, from: null, to: null };
+
+  // 2回対局して、成績を2件ためる
+  const t = new Table(4);
+  t.ron(1, 0, 3, 40); // B が A から 5,200
+  t.do({ type: "game_end", baseSeq: t.g.seq, note: "" });
+  const seats = t.room.players.slice(0, 4).map((p) => p.id);
+  t.do({ type: "game_start", seats, rules: defaultRules(4) });
+  t.ron(2, 0, 3, 40); // C が A から 5,200
+  t.do({ type: "game_end", baseSeq: t.g.seq, note: "" });
+
+  const results: GameResult[] = t.ops.filter((o) => o.type === "put").map((o) => (o as { result: GameResult }).result);
+  assert.equal(results.length, 2);
+  const before = computeStats(filterResults(results, all), t.room.players);
+  assert.equal(before.find((s) => s.name === "A")?.games, 2);
+
+  // 1件目を消す（保存側に「消した」印を付ける指示が出て、成績の版が進む）
+  const rev = t.room.resultsRev;
+  const out = t.do({ type: "result_set_deleted", id: results[0].id, deleted: true });
+  assert.deepEqual(out.resultOps, [{ type: "patch", id: results[0].id, patch: { deleted: true } }]);
+  assert.equal(t.room.resultsRev, rev + 1);
+
+  const stored = results.map((r) => (r.id === results[0].id ? { ...r, deleted: true } : r));
+  const live = filterResults(stored, all);
+  assert.deepEqual(live.map((r) => r.id), [results[1].id]);
+  const after = computeStats(live, t.room.players);
+  assert.equal(after.find((s) => s.name === "A")?.games, 1);
+  assert.equal(after.find((s) => s.name === "C")?.rankCounts[0], 1); // 残った2件目は C が1位
+  assert.equal(after.find((s) => s.name === "B")?.rankCounts[0], 0); // 消した1件目の B の1位は数えない
+  assert.equal(filterResults(stored, all, true).length, 2); // 「消した結果も表示する」では出る
+
+  // 元に戻す
+  const back = t.do({ type: "result_set_deleted", id: results[0].id, deleted: false });
+  assert.deepEqual(back.resultOps, [{ type: "patch", id: results[0].id, patch: { deleted: false } }]);
+});

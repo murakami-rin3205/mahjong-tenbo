@@ -140,10 +140,10 @@ export function RoomApp({ roomId }: { roomId: string }) {
           room.game ? (
             <GameTable key={room.game.id} room={room} game={room.game} api={api} />
           ) : (
-            <GameSetup key={room.lastResultId ?? "setup"} room={room} results={results} api={api} />
+            <GameSetup key={room.lastResultId ?? "setup"} room={room} results={results} api={api} notify={notify} />
           )
         ) : null}
-        {tab === "results" ? <ResultsTab room={room} results={results} loaded={api.resultsLoaded} api={api} /> : null}
+        {tab === "results" ? <ResultsTab room={room} results={results} loaded={api.resultsLoaded} api={api} notify={notify} /> : null}
         {tab === "players" ? <PlayersTab room={room} results={results} api={api} /> : null}
         {tab === "calc" ? <CalcTab room={room} /> : null}
         {tab === "settings" ? <SettingsTab room={room} api={api} notify={notify} /> : null}

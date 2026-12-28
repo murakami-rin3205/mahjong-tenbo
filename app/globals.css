@@ -210,6 +210,18 @@ a {
   background: transparent;
 }
 
+/* 消す操作（赤い文字と枠。押すと確認の画面が出る） */
+.btn.danger-line {
+  background: #fff;
+  border-color: #e7b3b0;
+  color: var(--minus);
+}
+
+.btn.danger-line:hover:not(:disabled) {
+  background: #fdf1f0;
+  border-color: var(--minus);
+}
+
 .btn.small {
   min-height: 34px;
   padding: 4px 12px;
@@ -1658,6 +1670,15 @@ details.more.open-card > summary {
 
 .th-btn:hover {
   background: #e9ecef;
+}
+
+.history-area {
+  scroll-margin-top: 120px;
+}
+
+.note.guide {
+  border-left: 4px solid var(--minus);
+  font-weight: 700;
 }
 
 .history {
