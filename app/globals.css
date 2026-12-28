@@ -1094,6 +1094,33 @@ details.more.open-card > summary {
   }
 }
 
+.game-table,
+.game-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .app-main {
+    max-width: 1180px;
+  }
+
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+
+  .stack,
+  .setup {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+}
+
 .viewer-row {
   display: flex;
   flex-wrap: wrap;

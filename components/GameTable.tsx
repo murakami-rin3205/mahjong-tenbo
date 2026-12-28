@@ -85,6 +85,7 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
 
   return (
     <div className="game">
+      <div className="game-table">
       <div className={`felt n${n}`}>
         {positions.map((pos, offset) => seatCard(seatAt(offset), pos))}
         <div className="center">
@@ -108,6 +109,9 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
         </div>
       </div>
 
+      </div>
+
+      <div className="game-side">
       {hint ? (
         <div className="end-hint" role="status">
           <div>
@@ -180,6 +184,7 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
           </ol>
         )}
       </section>
+      </div>
 
       {stale ? (
         <Modal
