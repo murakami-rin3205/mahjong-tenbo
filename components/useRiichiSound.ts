@@ -3,22 +3,37 @@
 // 音のファイルは scripts/sound で作って public/sounds に置いてある。
 import { useCallback, useEffect, useState } from "react";
 
-/** m＝男性の声／f＝女性の声／off＝鳴らさない */
-export type RiichiVoice = "m" | "f" | "off";
+/** m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性／off＝鳴らさない */
+export type RiichiVoice = "m" | "f" | "girl" | "senior" | "off";
+
+/** 設定の画面に出す、声の種類（この順に並べる） */
+export const RIICHI_VOICES: { value: RiichiVoice; label: string }[] = [
+  { value: "m", label: "男性（20代）" },
+  { value: "f", label: "女性（20代）" },
+  { value: "girl", label: "女の子" },
+  { value: "senior", label: "渋い男性（60代）" },
+  { value: "off", label: "鳴らさない" },
+];
 
 const KEY = "mj:riichi-sound";
-const FILES: Record<"m" | "f", string> = {
+const FILES: Record<Exclude<RiichiVoice, "off">, string> = {
   m: "/sounds/riichi-m.mp3",
   f: "/sounds/riichi-f.mp3",
+  girl: "/sounds/riichi-girl.mp3",
+  senior: "/sounds/riichi-senior.mp3",
 };
 
-/** 「リーチした時の音と声」を、この端末に覚えておく（はじめは男性の声） */
+function isVoice(v: string | null): v is RiichiVoice {
+  return RIICHI_VOICES.some((o) => o.value === v);
+}
+
+/** 「リーチした時の音と声」を、この端末に覚えておく（はじめは20代の男性の声） */
 export function useRiichiSoundSetting(): [RiichiVoice, (v: RiichiVoice) => void] {
   const [voice, setVoice] = useState<RiichiVoice>("m");
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(KEY);
-      if (saved === "m" || saved === "f" || saved === "off") setVoice(saved);
+      if (isVoice(saved)) setVoice(saved);
     } catch {
       /* 保存できない環境では、はじめの設定のまま */
     }

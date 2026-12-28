@@ -20,8 +20,11 @@ Thumbs.db
 desktop.ini
 ~$*
 
-# 音づくりの途中のファイル（scripts/sound/tts.ps1 と make-riichi-sound.py で作り直せる）
+# 音づくりの途中のファイル（make-riichi-sound.py で作り直せる）。声のもとの2つだけ残す
 scripts/sound/work/
+scripts/sound/__pycache__/
 scripts/sound/raw/*
+!scripts/sound/raw/hf-taro.wav
+!scripts/sound/raw/hf-hana.wav
 !scripts/sound/raw/ichiro-long.wav
 !scripts/sound/raw/ayumi-shout.wav

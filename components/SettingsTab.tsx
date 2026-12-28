@@ -6,7 +6,7 @@ import type { Mode, Room, Rules } from "@/lib/types";
 import { RulesEditor } from "./RulesEditor";
 import { Field, Seg } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
-import { playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import { RIICHI_VOICES, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
@@ -178,22 +178,25 @@ export function SettingsTab({
         </Field>
         <Field
           label="リーチした時の音と声"
-          hint="席の「リーチ」を押した端末で、効果音と「リーチ！」の声が鳴ります。音の大きさは、端末の音量ボタンで変えられます。マナーモード（消音）の時は、鳴らないことがあります。この端末だけの設定です。"
+          hint="席の「リーチ」を押した端末で、効果音と「リーチ！」の声が鳴ります。声は4種類から選べます。音の大きさは、端末の音量ボタンで変えられます。マナーモード（消音）の時は、鳴らないことがあります。この端末だけの設定です。"
         >
+          <div className="voice-grid" role="group" aria-label="リーチした時の音と声">
+            {RIICHI_VOICES.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                className={`voice-btn${o.value === riichiVoice ? " on" : ""}`}
+                aria-pressed={o.value === riichiVoice}
+                onClick={() => {
+                  onRiichiVoice(o.value);
+                  preloadRiichiSound(o.value);
+                }}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
           <div className="sound-row">
-            <Seg
-              value={riichiVoice}
-              options={[
-                { value: "m", label: "男性の声" },
-                { value: "f", label: "女性の声" },
-                { value: "off", label: "鳴らさない" },
-              ]}
-              onChange={(v) => {
-                onRiichiVoice(v);
-                preloadRiichiSound(v);
-              }}
-              label="リーチした時の音と声"
-            />
             <button type="button" className="btn" disabled={riichiVoice === "off"} onClick={() => playRiichiSound(riichiVoice)}>
               試しに鳴らす
             </button>

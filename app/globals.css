@@ -1920,12 +1920,38 @@ details.more.open-card > summary {
   line-height: 1;
 }
 
-/* 設定：音の種類を選ぶ行（選ぶボタンと「試しに鳴らす」） */
+/* 設定：リーチの声の種類を選ぶ（スマホは2列、広い画面は横に並ぶ） */
+.voice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+  max-width: 760px;
+}
+
+.voice-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1.5px solid #c9cdd4;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.voice-btn.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+/* 設定：「試しに鳴らす」の行 */
 .sound-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .add-inline {
