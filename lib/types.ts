@@ -34,7 +34,10 @@ export interface Rules {
   potToTop: boolean;
 }
 
-/** リーチの時の声の種類（m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性） */
+/**
+ * リーチの時の声の種類（m＝20代の男性／f＝20代の女性／girl＝元気な女性／senior＝60代の渋い男性）。
+ * girl は、はじめ「女の子」の声だった時の名前。保存済みの設定がそのまま使えるように、名前は変えていない。
+ */
 export type PlayerVoice = "m" | "f" | "girl" | "senior";
 
 /** 対局者 */

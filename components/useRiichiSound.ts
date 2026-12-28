@@ -1,17 +1,17 @@
 "use client";
 // リーチした時の「効果音＋声」。リーチのボタンを押した端末で鳴らす。
-// 音のファイルは scripts/sound で作って public/sounds に置いてある。
+// 音のファイルは scripts/sound/custom の音声（効果音と声が入った完成品）を mp3 にして、public/sounds に置いてある。
 import { useCallback, useEffect, useState } from "react";
 import type { PlayerVoice } from "@/lib/types";
 
-/** 声の種類（m＝20代の男性／f＝20代の女性／girl＝女の子／senior＝60代の渋い男性）か、off＝鳴らさない */
+/** 声の種類（m＝20代の男性／f＝20代の女性／girl＝元気な女性／senior＝60代の渋い男性）か、off＝鳴らさない */
 export type RiichiVoice = PlayerVoice | "off";
 
 /** 設定の画面に出す、声の種類（この順に並べる） */
 export const RIICHI_VOICES: { value: RiichiVoice; label: string }[] = [
   { value: "m", label: "男性（20代）" },
   { value: "f", label: "女性（20代）" },
-  { value: "girl", label: "女の子" },
+  { value: "girl", label: "元気な女性" },
   { value: "senior", label: "渋い男性（60代）" },
   { value: "off", label: "鳴らさない" },
 ];

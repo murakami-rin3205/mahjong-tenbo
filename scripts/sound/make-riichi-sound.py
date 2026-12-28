@@ -1,8 +1,12 @@
-# リーチの時に鳴らす「効果音＋声」を作る。
+# リーチの時に鳴らす「効果音＋声」を、計算と加工で作る（以前の作り方。いまのアプリの音は別物）。
+#
+# いまアプリで鳴っている音は、scripts/sound/custom の音声を use-custom-sound.py で mp3 にしたもの。
+# このスクリプトは、その前に使っていた作り方を残してある（効果音や声を作り直したくなった時の土台）。
 #
 #   python scripts/sound/make-riichi-sound.py [ffmpeg.exe の場所]
-#      → public/sounds/riichi-m.mp3（20代の男性）、riichi-f.mp3（20代の女性）、
+#      → scripts/sound/work/out/riichi-m.mp3（20代の男性）、riichi-f.mp3（20代の女性）、
 #         riichi-girl.mp3（女の子）、riichi-senior.mp3（60代の渋い男性）
+#      アプリの音（public/sounds）は上書きしない。使う時は、出来た mp3 を自分で写す。
 #
 # 効果音は、このファイルの中で波形を計算して作っている（素材の借りものは無い）。
 # 声のもと（raw/hf-taro.wav＝男性、hf-hana.wav＝女性）は、音声を作るサービスで
@@ -20,7 +24,7 @@ import numpy as np
 
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "public", "sounds")
+OUT = os.path.join(HERE, "work", "out")  # アプリの音（public/sounds）は上書きしない
 rng = np.random.default_rng(20261228)
 
 # 人物ごとの声の作り方
