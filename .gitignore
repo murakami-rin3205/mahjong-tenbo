@@ -19,3 +19,9 @@ out/
 Thumbs.db
 desktop.ini
 ~$*
+
+# 音づくりの途中のファイル（scripts/sound/tts.ps1 と make-riichi-sound.py で作り直せる）
+scripts/sound/work/
+scripts/sound/raw/*
+!scripts/sound/raw/ichiro-long.wav
+!scripts/sound/raw/ayumi-shout.wav

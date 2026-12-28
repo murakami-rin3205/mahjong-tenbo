@@ -1920,6 +1920,14 @@ details.more.open-card > summary {
   line-height: 1;
 }
 
+/* 設定：音の種類を選ぶ行（選ぶボタンと「試しに鳴らす」） */
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .add-inline {
   display: flex;
   gap: 8px;

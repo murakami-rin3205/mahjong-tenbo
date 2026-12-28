@@ -6,6 +6,8 @@ import type { Mode, Room, Rules } from "@/lib/types";
 import { RulesEditor } from "./RulesEditor";
 import { Field, Seg } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
+import { playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
 /** 共有用の URL と QR コード */
@@ -92,6 +94,8 @@ export function SettingsTab({
   keepAwake,
   onKeepAwake,
   awake,
+  riichiVoice,
+  onRiichiVoice,
 }: {
   room: Room;
   api: RoomApi;
@@ -99,6 +103,8 @@ export function SettingsTab({
   keepAwake: boolean;
   onKeepAwake: (on: boolean) => void;
   awake: AwakeState;
+  riichiVoice: RiichiVoice;
+  onRiichiVoice: (v: RiichiVoice) => void;
 }) {
   const [name, setName] = useState(room.name);
   const [mode, setMode] = useState<Mode>(4);
@@ -169,6 +175,29 @@ export function SettingsTab({
             onChange={(v) => onKeepAwake(v === "on")}
             label="対局中は画面を消さない"
           />
+        </Field>
+        <Field
+          label="リーチした時の音と声"
+          hint="席の「リーチ」を押した端末で、効果音と「リーチ！」の声が鳴ります。音の大きさは、端末の音量ボタンで変えられます。マナーモード（消音）の時は、鳴らないことがあります。この端末だけの設定です。"
+        >
+          <div className="sound-row">
+            <Seg
+              value={riichiVoice}
+              options={[
+                { value: "m", label: "男性の声" },
+                { value: "f", label: "女性の声" },
+                { value: "off", label: "鳴らさない" },
+              ]}
+              onChange={(v) => {
+                onRiichiVoice(v);
+                preloadRiichiSound(v);
+              }}
+              label="リーチした時の音と声"
+            />
+            <button type="button" className="btn" disabled={riichiVoice === "off"} onClick={() => playRiichiSound(riichiVoice)}>
+              試しに鳴らす
+            </button>
+          </div>
         </Field>
       </section>
 

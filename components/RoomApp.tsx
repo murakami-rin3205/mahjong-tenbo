@@ -10,6 +10,7 @@ import { ResultsTab } from "./ResultsTab";
 import { SettingsTab, SharePanel } from "./SettingsTab";
 import { Modal } from "./ui";
 import { useKeepAwake, useKeepAwakeSetting } from "./useKeepAwake";
+import { useRiichiSoundSetting } from "./useRiichiSound";
 import { useRoom } from "./useRoom";
 
 type Tab = "game" | "results" | "players" | "calc" | "settings";
@@ -57,6 +58,8 @@ export function RoomApp({ roomId }: { roomId: string }) {
   // 対局中は、スマホの画面が自動で消えないようにする（この端末の設定で切れる）
   const [keepAwake, setKeepAwake] = useKeepAwakeSetting();
   const awake = useKeepAwake(keepAwake && Boolean(room?.game), room?.game?.seq);
+  // リーチした時の効果音と声（この端末の設定）
+  const [riichiVoice, setRiichiVoice] = useRiichiSoundSetting();
 
   // タブを URL の # に覚えておく（再読み込みしても同じ画面に戻る）
   useEffect(() => {
@@ -143,7 +146,7 @@ export function RoomApp({ roomId }: { roomId: string }) {
       <main className="app-main">
         {tab === "game" ? (
           room.game ? (
-            <GameTable key={room.game.id} room={room} game={room.game} api={api} awake={awake} />
+            <GameTable key={room.game.id} room={room} game={room.game} api={api} awake={awake} riichiVoice={riichiVoice} />
           ) : (
             <GameSetup key={room.lastResultId ?? "setup"} room={room} results={results} api={api} notify={notify} />
           )
@@ -151,7 +154,16 @@ export function RoomApp({ roomId }: { roomId: string }) {
         {tab === "results" ? <ResultsTab room={room} results={results} loaded={api.resultsLoaded} api={api} notify={notify} /> : null}
         {tab === "players" ? <PlayersTab room={room} results={results} api={api} /> : null}
         {tab === "calc" ? <CalcTab room={room} /> : null}
-        {tab === "settings" ? <SettingsTab room={room} api={api} notify={notify} keepAwake={keepAwake} onKeepAwake={setKeepAwake} awake={awake} /> : null}
+        {tab === "settings" ? <SettingsTab
+            room={room}
+            api={api}
+            notify={notify}
+            keepAwake={keepAwake}
+            onKeepAwake={setKeepAwake}
+            awake={awake}
+            riichiVoice={riichiVoice}
+            onRiichiVoice={setRiichiVoice}
+          /> : null}
       </main>
 
       {sharing ? (

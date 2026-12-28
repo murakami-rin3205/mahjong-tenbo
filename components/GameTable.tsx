@@ -9,6 +9,8 @@ import { ChomboDialog, DrawDialog, EditDialog, EndDialog, TransferDialog, UndoDi
 import type { DialogKind } from "./GameDialogs";
 import { ColorDot, Delta, Modal } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
+import { playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
 function useViewer(roomId: string, game: Game): [number, (seat: number) => void] {
@@ -34,7 +36,19 @@ function useViewer(roomId: string, game: Game): [number, (seat: number) => void]
   return [seat, set];
 }
 
-export function GameTable({ room, game, api, awake }: { room: Room; game: Game; api: RoomApi; awake: AwakeState }) {
+export function GameTable({
+  room,
+  game,
+  api,
+  awake,
+  riichiVoice,
+}: {
+  room: Room;
+  game: Game;
+  api: RoomApi;
+  awake: AwakeState;
+  riichiVoice: RiichiVoice;
+}) {
   const n = game.seats.length;
   const dealer = game.round % n;
   const [viewer, setViewer] = useViewer(room.id, game);
@@ -47,6 +61,16 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
   const hint = endHint(game);
   const reason = endReason(game);
   const close = () => setDialog(null);
+
+  // リーチの音は、先に読み込んでおく（押してすぐ鳴るように）
+  useEffect(() => preloadRiichiSound(riichiVoice), [riichiVoice]);
+  /** リーチする／取り消す。リーチした時は、押したこの端末で効果音と声を鳴らす */
+  const toggleRiichi = (seat: number, on: boolean) => {
+    const stop = on ? playRiichiSound(riichiVoice) : null;
+    void api.dispatch({ type: "riichi", seat, on }).then((ok) => {
+      if (!ok) stop?.(); // リーチできなかった時は、音を止める
+    });
+  };
   const viewerName = room.players.find((x) => x.id === game.seats[viewer])?.name ?? "人";
 
   // 自分（視点の人）を手前に置き、反時計回りに 下家 → 対面 → 上家
@@ -90,7 +114,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
           aria-pressed={riichi}
           aria-label={riichi ? `${p?.name ?? ""}のリーチを取り消す` : `${p?.name ?? ""}がリーチする`}
           disabled={api.pending}
-          onClick={() => api.dispatch({ type: "riichi", seat, on: !riichi })}
+          onClick={() => toggleRiichi(seat, !riichi)}
         >
           <span className="stick" aria-hidden="true" />
           {riichi ? "リーチ中" : "リーチ"}
@@ -176,7 +200,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
         </div>
       </div>
       <p className="muted small">
-        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、効果音と声が鳴ります（「設定」で変えられます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
       </p>
 
