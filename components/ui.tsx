@@ -1,0 +1,139 @@
+"use client";
+// 画面の共通部品。
+import { useEffect, useId } from "react";
+import type { ReactNode } from "react";
+import { signed } from "@/lib/format";
+
+/** 下から出る入力用の窓（PC では中央） */
+export function Modal({
+  title,
+  onClose,
+  children,
+  footer,
+  wide,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}) {
+  const id = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+  return (
+    <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={id}>
+        <div className="modal-head">
+          <h2 id={id}>{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="閉じる">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+        {footer ? <div className="modal-foot">{footer}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+/** いくつかの中から1つ選ぶ（横並びのボタン） */
+export function Seg<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string; disabled?: boolean }[];
+  onChange: (v: T) => void;
+  label?: string;
+}) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          className={o.value === value ? "on" : ""}
+          aria-pressed={o.value === value}
+          disabled={o.disabled}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 見出しつきの入力欄 */
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="field">
+      <div className="field-label">{label}</div>
+      {children}
+      {hint ? <div className="field-hint">{hint}</div> : null}
+    </div>
+  );
+}
+
+/** 点数の増減（プラスは緑、マイナスは赤） */
+export function Delta({ value, unit = "" }: { value: number; unit?: string }) {
+  const cls = value > 0 ? "plus" : value < 0 ? "minus" : "zero";
+  return (
+    <span className={`delta ${cls}`}>
+      {signed(value)}
+      {unit}
+    </span>
+  );
+}
+
+/** 点数の入力欄（100点単位。マイナスも入れられる） */
+export function PointsInput({
+  value,
+  onChange,
+  ariaLabel,
+  allowNegative,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  ariaLabel: string;
+  allowNegative?: boolean;
+}) {
+  return (
+    <input
+      className="input num"
+      type="text"
+      inputMode={allowNegative ? "text" : "numeric"}
+      value={value}
+      aria-label={ariaLabel}
+      onChange={(e) => {
+        const raw = e.target.value.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−ー―]/g, "-");
+        onChange(raw.replace(allowNegative ? /[^0-9-]/g : /[^0-9]/g, ""));
+      }}
+    />
+  );
+}
+
+/** 入力された文字を点数にする（数字でなければ null） */
+export function parsePoints(text: string): number | null {
+  if (!/^-?\d+$/.test(text)) return null;
+  return Number(text);
+}
+
+export function ColorDot({ color }: { color: string }) {
+  return <span className="dot" style={{ background: color }} aria-hidden="true" />;
+}
