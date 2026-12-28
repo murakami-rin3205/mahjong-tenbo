@@ -1,0 +1,21 @@
+# 依存・ビルド成果物
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# 手元で確認するための保存データ（このPCだけ）
+.data/
+
+# 環境変数（秘密情報はここだけに置く。.env.example だけをコミットする）
+.env
+.env.*
+!.env.example
+
+# 一時ファイル
+.DS_Store
+*.log
+.vercel
+Thumbs.db
+desktop.ini
+~$*
