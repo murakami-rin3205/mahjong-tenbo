@@ -20,6 +20,7 @@ export function toHand(d: HandDraft): HandValue | null {
 }
 
 const FU_LIST = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
+const HANS = [1, 2, 3, 4];
 const LIMITS: { label: string; han: number; yakuman: number }[] = [
   { label: "満貫", han: 5, yakuman: 0 },
   { label: "跳満", han: 6, yakuman: 0 },
@@ -28,6 +29,13 @@ const LIMITS: { label: string; han: number; yakuman: number }[] = [
   { label: "役満", han: 0, yakuman: 1 },
   { label: "W役満", han: 0, yakuman: 2 },
 ];
+
+/** 選んだ内容の呼び名（例：30符3翻／満貫（40符4翻）／役満） */
+export function handLabel(hand: HandValue, rules: Rules): string {
+  const limit = basePoints(hand, rules).limit;
+  if (!limit) return `${hand.fu}符${hand.han}翻`;
+  return hand.yakuman === 0 && hand.han < 5 ? `${limit}（${hand.fu}符${hand.han}翻）` : limit;
+}
 
 /** 選んだ内容の点数を言葉にする（例：ロン 3,900点／ツモ 1,000-2,000） */
 export function pointsText(hand: HandValue, kind: "ron" | "tsumo", isDealer: boolean, rules: Rules): string {
@@ -42,12 +50,15 @@ export function HandPicker({
   kind,
   isDealer,
   rules,
+  hideResult,
 }: {
   value: HandDraft;
   onChange: (v: HandDraft) => void;
   kind: "ron" | "tsumo";
   isDealer: boolean;
   rules: Rules;
+  /** 点数の表示を、この部品の外（確定ボタンの上など）に出す時 */
+  hideResult?: boolean;
 }) {
   const isLimit = value.yakuman > 0 || (value.han !== null && value.han >= 5);
   const hand = toHand(value);
@@ -62,8 +73,8 @@ export function HandPicker({
 
   return (
     <div className="hand-picker">
-      <div className="pick-row" role="group" aria-label="翻数">
-        {[1, 2, 3, 4].map((h) => (
+      <div className="pick-grid han" role="group" aria-label="翻数">
+        {HANS.map((h) => (
           <button
             key={h}
             type="button"
@@ -74,8 +85,6 @@ export function HandPicker({
             {h}翻
           </button>
         ))}
-      </div>
-      <div className="pick-row" role="group" aria-label="満貫以上">
         {LIMITS.map((l) => {
           const on = l.yakuman > 0 ? value.yakuman === l.yakuman : value.yakuman === 0 && value.han === l.han;
           return (
@@ -92,7 +101,7 @@ export function HandPicker({
         })}
       </div>
       {!isLimit ? (
-        <div className="pick-row fu-row" role="group" aria-label="符">
+        <div className="pick-grid fu" role="group" aria-label="符">
           {FU_LIST.map((fu) => {
             const ok = value.han === null ? true : isValidHand({ han: value.han, fu, yakuman: 0 }, kind);
             return (
@@ -110,19 +119,18 @@ export function HandPicker({
           })}
         </div>
       ) : null}
-      <div className="hand-result" aria-live="polite">
-        {hand && valid ? (
-          <>
-            <span className="hand-name">
-              {basePoints(hand, rules).limit || `${hand.fu}符${hand.han}翻`}
-              {basePoints(hand, rules).limit && hand.yakuman === 0 && hand.han < 5 ? `（${hand.fu}符${hand.han}翻）` : ""}
-            </span>
-            <span className="hand-points">{pointsText(hand, kind, isDealer, rules)}</span>
-          </>
-        ) : (
-          <span className="muted">翻{isLimit ? "" : "と符"}を選んでください</span>
-        )}
-      </div>
+      {hideResult ? null : (
+        <div className="hand-result" aria-live="polite">
+          {hand && valid ? (
+            <>
+              <span className="hand-name">{handLabel(hand, rules)}</span>
+              <span className="hand-points">{pointsText(hand, kind, isDealer, rules)}</span>
+            </>
+          ) : (
+            <span className="muted">翻{isLimit ? "" : "と符"}を選んでください</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

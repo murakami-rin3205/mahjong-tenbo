@@ -7,15 +7,21 @@ import { signed } from "@/lib/format";
 /** 下から出る入力用の窓（PC では中央） */
 export function Modal({
   title,
+  sub,
   onClose,
   children,
   footer,
+  summary,
   wide,
 }: {
   title: string;
+  /** 見出しの横に小さく出す言葉（例：東1局 0本場） */
+  sub?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** 確定のボタンのすぐ上に、いつも見えている要約（スクロールしても隠れない） */
+  summary?: ReactNode;
   wide?: boolean;
 }) {
   const id = useId();
@@ -35,7 +41,10 @@ export function Modal({
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="modal-head">
-          <h2 id={id}>{title}</h2>
+          <h2 id={id}>
+            {title}
+            {sub ? <span className="modal-sub">{sub}</span> : null}
+          </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="閉じる">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -43,6 +52,7 @@ export function Modal({
           </button>
         </div>
         <div className="modal-body">{children}</div>
+        {summary ? <div className="modal-summary">{summary}</div> : null}
         {footer ? <div className="modal-foot">{footer}</div> : null}
       </div>
     </div>

@@ -5,6 +5,7 @@ import { defaultRules, rulesSummary } from "@/lib/rules";
 import type { Mode, Room, Rules } from "@/lib/types";
 import { RulesEditor } from "./RulesEditor";
 import { Field, Seg } from "./ui";
+import type { AwakeState } from "./useKeepAwake";
 import type { RoomApi } from "./useRoom";
 
 /** 共有用の URL と QR コード */
@@ -64,10 +65,16 @@ export function SettingsTab({
   room,
   api,
   notify,
+  keepAwake,
+  onKeepAwake,
+  awake,
 }: {
   room: Room;
   api: RoomApi;
   notify: (m: string, kind?: "info" | "error") => void;
+  keepAwake: boolean;
+  onKeepAwake: (on: boolean) => void;
+  awake: AwakeState;
 }) {
   const [name, setName] = useState(room.name);
   const [mode, setMode] = useState<Mode>(4);
@@ -117,6 +124,28 @@ export function SettingsTab({
             変更する
           </button>
         </form>
+      </section>
+
+      <section className="card">
+        <h2 className="card-title">この端末の設定</h2>
+        <Field
+          label="対局中は画面を消さない"
+          hint={
+            awake === "unsupported"
+              ? "この端末のブラウザーは、この機能に対応していません。端末の「画面が消えるまでの時間」を長くしてお使いください。"
+              : "対局中にこの画面を開いている間、スマホの画面が自動で消えなくなります。操作が30分ないと、自動でふだんの状態に戻ります。この端末だけの設定です。"
+          }
+        >
+          <Seg
+            value={keepAwake ? "on" : "off"}
+            options={[
+              { value: "on", label: "消さない", disabled: awake === "unsupported" },
+              { value: "off", label: "ふだんどおり" },
+            ]}
+            onChange={(v) => onKeepAwake(v === "on")}
+            label="対局中は画面を消さない"
+          />
+        </Field>
       </section>
 
       <section className="card">

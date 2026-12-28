@@ -9,6 +9,7 @@ import { PlayersTab } from "./PlayersTab";
 import { ResultsTab } from "./ResultsTab";
 import { SettingsTab, SharePanel } from "./SettingsTab";
 import { Modal } from "./ui";
+import { useKeepAwake, useKeepAwakeSetting } from "./useKeepAwake";
 import { useRoom } from "./useRoom";
 
 type Tab = "game" | "results" | "players" | "calc" | "settings";
@@ -52,6 +53,10 @@ export function RoomApp({ roomId }: { roomId: string }) {
   const { room, results, status } = api;
   const [tab, setTab] = useState<Tab>("game");
   const [sharing, setSharing] = useState(false);
+
+  // 対局中は、スマホの画面が自動で消えないようにする（この端末の設定で切れる）
+  const [keepAwake, setKeepAwake] = useKeepAwakeSetting();
+  const awake = useKeepAwake(keepAwake && Boolean(room?.game), room?.game?.seq);
 
   // タブを URL の # に覚えておく（再読み込みしても同じ画面に戻る）
   useEffect(() => {
@@ -138,7 +143,7 @@ export function RoomApp({ roomId }: { roomId: string }) {
       <main className="app-main">
         {tab === "game" ? (
           room.game ? (
-            <GameTable key={room.game.id} room={room} game={room.game} api={api} />
+            <GameTable key={room.game.id} room={room} game={room.game} api={api} awake={awake} />
           ) : (
             <GameSetup key={room.lastResultId ?? "setup"} room={room} results={results} api={api} notify={notify} />
           )
@@ -146,7 +151,7 @@ export function RoomApp({ roomId }: { roomId: string }) {
         {tab === "results" ? <ResultsTab room={room} results={results} loaded={api.resultsLoaded} api={api} notify={notify} /> : null}
         {tab === "players" ? <PlayersTab room={room} results={results} api={api} /> : null}
         {tab === "calc" ? <CalcTab room={room} /> : null}
-        {tab === "settings" ? <SettingsTab room={room} api={api} notify={notify} /> : null}
+        {tab === "settings" ? <SettingsTab room={room} api={api} notify={notify} keepAwake={keepAwake} onKeepAwake={setKeepAwake} awake={awake} /> : null}
       </main>
 
       {sharing ? (

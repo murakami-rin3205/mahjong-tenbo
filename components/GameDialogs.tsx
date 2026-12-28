@@ -1,12 +1,12 @@
 "use client";
 // 対局中の入力の窓（ツモ・ロン・流局・受け渡し・チョンボ・手動修正・元に戻す・終了）。
 import { useMemo, useState } from "react";
-import { fmt, fmtPt } from "@/lib/format";
+import { fmt, fmtPt, signed } from "@/lib/format";
 import { simulate } from "@/lib/room";
 import { roundLabel, roundName, WINDS } from "@/lib/rules";
 import { POT } from "@/lib/types";
 import type { Action, Game, Room } from "@/lib/types";
-import { EMPTY_HAND, HandPicker, toHand } from "./HandPicker";
+import { EMPTY_HAND, handLabel, HandPicker, pointsText, toHand } from "./HandPicker";
 import type { HandDraft } from "./HandPicker";
 import { ColorDot, Delta, Field, Modal, parsePoints, PointsInput } from "./ui";
 import type { RoomApi } from "./useRoom";
@@ -48,7 +48,7 @@ function SeatChips({
   label: string;
 }) {
   return (
-    <div className="chips" role="group" aria-label={label}>
+    <div className={`chips seats n${game.seats.length}${withPot ? " with-pot" : ""}`} role="group" aria-label={label}>
       {game.seats.map((_, seat) => {
         const p = player(room, game, seat);
         const on = selected.includes(seat);
@@ -62,7 +62,7 @@ function SeatChips({
             onClick={() => onPick(seat)}
           >
             <span className={`wind-mini${seatWind(game, seat) === "東" ? " dealer" : ""}`}>{seatWind(game, seat)}</span>
-            {p?.name ?? "?"}
+            <span className="chip-name">{p?.name ?? "?"}</span>
           </button>
         );
       })}
@@ -74,47 +74,58 @@ function SeatChips({
           disabled={disabled.includes(POT)}
           onClick={() => onPick(POT)}
         >
-          供託
+          <span className="chip-name">供託</span>
         </button>
       ) : null}
     </div>
   );
 }
 
-/** 確定する前の確認表示（誰が何点増減して、次はどの局になるか） */
-function Preview({ room, game, action }: { room: Room; game: Game; action: Action | null }) {
+/** 確定する前の要約（誰が何点増減して、次はどの局になるか）。確定のボタンのすぐ上に出す */
+function Preview({
+  room,
+  game,
+  action,
+  headline,
+  placeholder = "上の項目を選ぶと、点数の動きがここに出ます。",
+}: {
+  room: Room;
+  game: Game;
+  action: Action | null;
+  /** いちばん上に太字で出す言葉（例：30符3翻 3,900点） */
+  headline?: string;
+  placeholder?: string;
+}) {
   const sim = useMemo(() => (action ? simulate(room, action) : null), [room, action]);
-  if (!action || !sim) return <div className="preview empty">上の項目を選ぶと、点数の動きがここに出ます。</div>;
-  if (!sim.ok) return <div className="preview error">{sim.error}</div>;
+  if (!action || !sim) return <div className="pv empty">{placeholder}</div>;
+  if (!sim.ok) return <div className="pv error">{sim.error}</div>;
   const after = sim.room.game;
   return (
-    <div className="preview">
-      <div className="preview-title">この内容で確定すると</div>
-      <table className="preview-table">
-        <tbody>
-          {game.seats.map((_, seat) => {
-            const p = player(room, game, seat);
-            return (
-              <tr key={seat}>
-                <th>
-                  <ColorDot color={p?.color ?? "#999"} />
-                  {p?.name}
-                </th>
-                <td>
-                  <Delta value={sim.deltas[seat]} />
-                </td>
-                <td className="num after">{fmt(after ? after.scores[seat] : game.scores[seat])}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {after ? (
-        <div className="preview-next">
-          次は <b>{roundLabel(after.round, after.honba, after.rules.mode)}</b>
-          {after.pot > 0 ? `・供託 ${fmt(after.pot)}点` : ""}
-        </div>
-      ) : null}
+    <div className="pv" aria-live="polite">
+      <div className={`pv-headline${headline ? "" : " plain"}`}>{headline ?? "この内容で確定すると"}</div>
+      <ul className="pv-grid" style={{ gridTemplateColumns: `repeat(${game.seats.length}, minmax(0, 1fr))` }}>
+        {game.seats.map((_, seat) => {
+          const p = player(room, game, seat);
+          const score = after ? after.scores[seat] : game.scores[seat];
+          return (
+            <li key={seat} className="pv-cell" aria-label={`${p?.name ?? ""} ${signed(sim.deltas[seat])}点、確定後 ${fmt(score)}点`}>
+              <span className="pv-name">{p?.name}</span>
+              <Delta value={sim.deltas[seat]} />
+              <span className="pv-after num">{fmt(score)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="pv-next">
+        {after ? (
+          <>
+            次は <b>{roundLabel(after.round, after.honba, after.rules.mode)}</b>
+            {after.pot > 0 ? `・供託 ${fmt(after.pot)}点` : ""}
+          </>
+        ) : (
+          "この操作で対局が終わります"
+        )}
+      </div>
     </div>
   );
 }
@@ -188,16 +199,33 @@ export function WinDialog({ kind, room, game, api, onClose }: DialogProps & { ki
 
   const ready = action !== null && simulate(room, action).ok;
 
+  // 確定ボタンの上に出す言葉（1人なら「30符3翻 3,900点」、2人以上なら名前つきで並べる）
+  const headline = action && action.type === "win"
+    ? action.winners
+        .map((w) => {
+          const text = `${handLabel(w.hand, game.rules)} ${pointsText(w.hand, kind, w.seat === dealer, game.rules)}`;
+          return action.winners.length > 1 ? `${player(room, game, w.seat)?.name ?? ""} ${text}` : text;
+        })
+        .join("／")
+    : undefined;
+  const needLoser = kind === "ron" && loser === null;
+  const placeholder =
+    winners.length === 0
+      ? needLoser
+        ? "放銃した人と和了した人を選んでください。"
+        : "和了した人を選んでください。"
+      : needLoser
+        ? "放銃した人を選んでください。"
+        : "翻を選ぶと、点数の動きがここに出ます。";
+
   return (
     <Modal
       title={kind === "tsumo" ? "ツモ" : "ロン"}
+      sub={`${roundLabel(game.round, game.honba, game.rules.mode)}${game.pot > 0 ? `・供託 ${fmt(game.pot)}点` : ""}`}
       onClose={onClose}
+      summary={<Preview room={room} game={game} action={action} headline={headline} placeholder={placeholder} />}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={!ready} pending={api.pending} />}
     >
-      <div className="dialog-context">
-        {roundLabel(game.round, game.honba, game.rules.mode)}
-        {game.pot > 0 ? `・供託 ${fmt(game.pot)}点` : ""}
-      </div>
       {kind === "ron" ? (
         <Field label="放銃した人（振り込んだ人）">
           <SeatChips room={room} game={game} selected={loser === null ? [] : [loser]} onPick={pickLoser} label="放銃した人" />
@@ -224,10 +252,10 @@ export function WinDialog({ kind, room, game, api, onClose }: DialogProps & { ki
             kind={kind}
             isDealer={seat === dealer}
             rules={game.rules}
+            hideResult
           />
         </Field>
       ))}
-      <Preview room={room} game={game} action={action} />
     </Modal>
   );
 }
@@ -251,10 +279,11 @@ export function DrawDialog({ room, game, api, onClose }: DialogProps) {
   return (
     <Modal
       title="流局"
+      sub={roundLabel(game.round, game.honba, game.rules.mode)}
       onClose={onClose}
+      summary={<Preview room={room} game={game} action={action} />}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={false} pending={api.pending} />}
     >
-      <div className="dialog-context">{roundLabel(game.round, game.honba, game.rules.mode)}</div>
       <div className="chips" role="group" aria-label="流局の種類">
         <button type="button" className={`chip${mode === "normal" ? " on" : ""}`} aria-pressed={mode === "normal"} onClick={() => setMode("normal")}>
           ふつうの流局
@@ -290,7 +319,6 @@ export function DrawDialog({ room, game, api, onClose }: DialogProps) {
       ) : (
         <p className="note">点数は動きません。親はそのままで、本場が1つ増えます。リーチ棒は供託に残ります。</p>
       )}
-      <Preview room={room} game={game} action={action} />
     </Modal>
   );
 }
@@ -315,6 +343,7 @@ export function TransferDialog({ room, game, api, onClose }: DialogProps) {
     <Modal
       title="点棒の受け渡し"
       onClose={onClose}
+      summary={<Preview room={room} game={game} action={action} placeholder="渡す人・受け取る人・点数を入れると、点数の動きがここに出ます。" />}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={!ready} pending={api.pending} />}
     >
       <p className="note">両替の間違いの訂正や、ローカルルールの支払いなど、自由な受け渡しに使います。局は進みません。</p>
@@ -358,7 +387,6 @@ export function TransferDialog({ room, game, api, onClose }: DialogProps) {
           </button>
         </div>
       </Field>
-      <Preview room={room} game={game} action={action} />
     </Modal>
   );
 }
@@ -376,6 +404,7 @@ export function ChomboDialog({ room, game, api, onClose }: DialogProps) {
     <Modal
       title="チョンボ"
       onClose={onClose}
+      summary={<Preview room={room} game={game} action={action} placeholder="チョンボした人を選ぶと、点数の動きがここに出ます。" />}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={!action} pending={api.pending} />}
     >
       <p className="note">
@@ -384,7 +413,6 @@ export function ChomboDialog({ room, game, api, onClose }: DialogProps) {
       <Field label="チョンボした人">
         <SeatChips room={room} game={game} selected={seat === null ? [] : [seat]} onPick={setSeat} label="チョンボした人" />
       </Field>
-      <Preview room={room} game={game} action={action} />
     </Modal>
   );
 }

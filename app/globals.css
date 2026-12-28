@@ -445,6 +445,44 @@ a {
   opacity: 0.4;
 }
 
+@media (max-width: 719px) {
+  .chips.seats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .chips.seats.n3:not(.with-pot) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .chips.seats .chip {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 3px 4px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .chips.seats .wind-mini {
+    width: 18px;
+    height: 18px;
+    margin-right: 0;
+    font-size: 11.5px;
+  }
+
+  .chip-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .pick-row {
   display: flex;
   flex-wrap: wrap;
@@ -476,6 +514,29 @@ a {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+
+.pick-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.pick-grid.han {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.pick-grid.fu {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+.pick-grid .pick {
+  min-width: 0;
+  padding: 4px 2px;
+}
+
+.pick-grid .pick.small {
+  min-height: 40px;
 }
 
 .pick:disabled {
@@ -543,6 +604,14 @@ details.more.open-card > summary {
 
 .modal-head h2 {
   font-size: 18px;
+  min-width: 0;
+}
+
+.modal-sub {
+  margin-left: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink2);
 }
 
 .modal-body {
@@ -567,6 +636,144 @@ details.more.open-card > summary {
 
 .modal-foot .btn.ghost {
   flex: 0 0 auto;
+}
+
+/* 確定のボタンのすぐ上に、いつも見えている要約 */
+.modal-summary {
+  padding: 8px 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.modal-summary + .modal-foot {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+/* 高さをそろえて、選んだ瞬間に窓の中身がずれないようにする */
+.pv {
+  --pv-h: 114px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--pv-h);
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: #fff;
+}
+
+.pv.empty {
+  align-items: center;
+  border: 1.5px dashed #c9cdd4;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.pv.error {
+  border-color: var(--minus);
+  color: var(--minus);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.pv-headline {
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.pv-headline.plain {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+.pv-grid {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  margin: 4px 0 3px;
+  padding: 0;
+}
+
+.pv-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.pv-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.pv-cell .delta {
+  font-size: 15px;
+  line-height: 19px;
+}
+
+.pv-after {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.pv-next {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--ink2);
+}
+
+/* 縦が短い画面では、確定後の点数の行を省いて、選ぶ場所を広くとる */
+@media (max-height: 700px) {
+  .pv {
+    --pv-h: 98px;
+  }
+
+  .pv-after {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .modal {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .modal-head {
+    padding: 7px 8px 6px 16px;
+  }
+
+  .modal-body {
+    padding: 10px 16px 14px;
+  }
+
+  .modal-body .field {
+    margin-top: 10px;
+    gap: 4px;
+  }
+
+  .modal-body > .field:first-child {
+    margin-top: 0;
+  }
+
+  .modal-body .field-label {
+    line-height: 1.4;
+  }
+
+  .modal-foot {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 720px) {
@@ -946,6 +1153,23 @@ details.more.open-card > summary {
   margin-right: 4px;
 }
 
+.seat-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat-info,
+.seat-points {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.seat-info {
+  gap: 2px;
+}
+
 .rank-badge {
   display: inline-block;
   flex: none;
@@ -1067,6 +1291,88 @@ details.more.open-card > summary {
   color: #fff;
 }
 
+/* スマホ：卓を縦に詰める。手前と対面は横長にしてリーチを右に置き、左右は名前に1行を使う */
+@media (max-width: 639px) {
+  .felt {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 8px;
+  }
+
+  .seat {
+    padding: 7px 8px;
+  }
+
+  .seat.pos-top,
+  .seat.pos-bottom {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    width: min(100%, 330px);
+  }
+
+  .seat.pos-top .seat-info,
+  .seat.pos-bottom .seat-info {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .seat.pos-top .seat-points,
+  .seat.pos-bottom .seat-points {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .seat.pos-top .seat-diff,
+  .seat.pos-bottom .seat-diff {
+    min-height: 0;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .seat.pos-top .riichi-btn,
+  .seat.pos-bottom .riichi-btn {
+    flex: none;
+    flex-direction: column;
+    gap: 5px;
+    width: 86px;
+    min-height: 54px;
+    margin-top: 0;
+  }
+
+  .seat.pos-left .seat-head,
+  .seat.pos-right .seat-head {
+    gap: 3px 6px;
+  }
+
+  .seat.pos-left .seat-name,
+  .seat.pos-right .seat-name {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
+  .seat.pos-left .rank-badge,
+  .seat.pos-right .rank-badge {
+    margin-left: auto;
+  }
+
+  .seat.pos-left .riichi-btn,
+  .seat.pos-right .riichi-btn {
+    min-height: 44px;
+  }
+
+  .center {
+    padding: 8px 2px;
+  }
+
+  .center-round {
+    font-size: 20px;
+  }
+}
+
 @media (min-width: 640px) {
   .felt {
     padding: 22px;
@@ -1123,7 +1429,22 @@ details.more.open-card > summary {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
     align-items: start;
-    gap: 20px;
+    gap: 14px 20px;
+  }
+
+  .game-table {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .game-dock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .game-side {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .stack,
@@ -1141,22 +1462,93 @@ details.more.open-card > summary {
   font-size: 12.5px;
 }
 
+/* 和了・流局のボタンの帯。スマホでは、スクロールしなくても画面の下にいつも見えている */
+.game-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (max-width: 999px) {
+  .game-dock {
+    position: sticky;
+    bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+    z-index: 15;
+    margin: 0 -12px;
+    padding: 12px 12px 8px;
+    /* 上の端をぼかして、下に卓が重なった時も境目が自然に見えるようにする */
+    background: linear-gradient(to bottom, rgba(242, 243, 245, 0), var(--bg) 10px);
+  }
+}
+
+@media (min-width: 760px) and (max-width: 999px) {
+  .game-dock {
+    bottom: 0;
+    margin: 0 -20px;
+    padding: 12px 20px 12px;
+  }
+}
+
+/* 横向きなど縦が短い画面では、卓が隠れすぎるので固定しない */
+@media (max-height: 480px) {
+  .game-dock {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
+
 .end-hint {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 4px 10px;
+  border-radius: 9px;
   background: var(--accent-soft);
   border: 1.5px solid var(--accent);
-  font-size: 13.5px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.end-hint-more {
+  color: var(--ink2);
 }
 
 .actions-main {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
+}
+
+.actions-main.with-end {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.actions-main .btn.end {
+  background: #fff;
+  border: 2px solid var(--accent);
+  color: var(--accent-dark);
+}
+
+@media (max-width: 639px) {
+  .end-hint-more {
+    display: none;
+  }
+
+  .actions-main .btn.big {
+    min-height: 54px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  /* お知らせは、ボタンの帯の上に出す */
+  .app:has(.game-dock) .toasts {
+    bottom: calc(var(--tabs-h) + 88px + env(safe-area-inset-bottom));
+  }
 }
 
 .actions-sub {
@@ -1218,13 +1610,6 @@ details.more.open-card > summary {
 }
 
 /* ── 入力の窓の中身 ── */
-.dialog-context {
-  font-weight: 800;
-  font-size: 14px;
-  color: var(--ink2);
-  margin-bottom: 4px;
-}
-
 .hand-picker {
   display: flex;
   flex-direction: column;
@@ -1267,51 +1652,10 @@ details.more.open-card > summary {
   background: #fff;
 }
 
-.preview.empty {
-  border: 1.5px dashed #c9cdd4;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .preview.error {
   border-color: var(--minus);
   color: var(--minus);
   font-weight: 700;
-  font-size: 13.5px;
-}
-
-.preview-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ink2);
-  margin-bottom: 4px;
-}
-
-.preview-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.preview-table th {
-  text-align: left;
-  font-weight: 700;
-  padding: 3px 0;
-}
-
-.preview-table td {
-  text-align: right;
-  padding: 3px 0 3px 10px;
-}
-
-.preview-table td.after {
-  width: 84px;
-  color: var(--ink2);
-}
-
-.preview-next {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
   font-size: 13.5px;
 }
 

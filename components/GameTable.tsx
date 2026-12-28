@@ -8,6 +8,7 @@ import type { Game, Room } from "@/lib/types";
 import { ChomboDialog, DrawDialog, EditDialog, EndDialog, TransferDialog, UndoDialog, WinDialog } from "./GameDialogs";
 import type { DialogKind } from "./GameDialogs";
 import { ColorDot, Delta, Modal } from "./ui";
+import type { AwakeState } from "./useKeepAwake";
 import type { RoomApi } from "./useRoom";
 
 function useViewer(roomId: string, game: Game): [number, (seat: number) => void] {
@@ -33,7 +34,7 @@ function useViewer(roomId: string, game: Game): [number, (seat: number) => void]
   return [seat, set];
 }
 
-export function GameTable({ room, game, api }: { room: Room; game: Game; api: RoomApi }) {
+export function GameTable({ room, game, api, awake }: { room: Room; game: Game; api: RoomApi; awake: AwakeState }) {
   const n = game.seats.length;
   const dealer = game.round % n;
   const [viewer, setViewer] = useViewer(room.id, game);
@@ -57,17 +58,21 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
     const riichi = game.riichi[seat];
     return (
       <div key={seat} className={`seat pos-${pos}${isDealer ? " is-dealer" : ""}${riichi ? " is-riichi" : ""}`}>
-        <div className="seat-head">
-          <span className={`wind${isDealer ? " dealer" : ""}`}>{wind}</span>
-          <span className="seat-name">
-            <ColorDot color={p?.color ?? "#999"} />
-            {p?.name ?? "?"}
-          </span>
-          <span className={`rank-badge r${ranks[seat]}`}>{ranks[seat]}位</span>
-        </div>
-        <div className={`seat-score num${game.scores[seat] < 0 ? " minus" : ""}`}>{fmt(game.scores[seat])}</div>
-        <div className="seat-diff">
-          {seat === viewer ? <span className="muted">視点</span> : <Delta value={game.scores[seat] - game.scores[viewer]} />}
+        <div className="seat-info">
+          <div className="seat-head">
+            <span className={`wind${isDealer ? " dealer" : ""}`}>{wind}</span>
+            <span className="seat-name">
+              <ColorDot color={p?.color ?? "#999"} />
+              <span className="seat-name-text">{p?.name ?? "?"}</span>
+            </span>
+            <span className={`rank-badge r${ranks[seat]}`}>{ranks[seat]}位</span>
+          </div>
+          <div className="seat-points">
+            <div className={`seat-score num${game.scores[seat] < 0 ? " minus" : ""}`}>{fmt(game.scores[seat])}</div>
+            <div className="seat-diff">
+              {seat === viewer ? <span className="muted">手前</span> : <Delta value={game.scores[seat] - game.scores[viewer]} />}
+            </div>
+          </div>
         </div>
         <button
           type="button"
@@ -99,45 +104,35 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
         </div>
       </div>
 
-      <div className="viewer-row">
-        <span className="muted">手前に表示する人</span>
-        <div className="chips tight" role="group" aria-label="手前に表示する人">
-          {game.seats.map((id, seat) => (
-            <button key={id} type="button" className={`chip small${seat === viewer ? " on" : ""}`} aria-pressed={seat === viewer} onClick={() => setViewer(seat)}>
-              {room.players.find((p) => p.id === id)?.name ?? "?"}
-            </button>
-          ))}
-        </div>
       </div>
-      <p className="muted small">リーチは名前の下のボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。</p>
 
+      {/* いつも画面の下に見えている、和了・流局のボタン */}
+      <div className="game-dock">
+        {hint ? (
+          <div className="end-hint" role="status">
+            <b>{hint}</b>
+            <span className="end-hint-more">終わる時は「終了」を押してください。続ける時は、そのまま入力できます。</span>
+          </div>
+        ) : null}
+        <div className={`actions-main${hint ? " with-end" : ""}`}>
+          <button type="button" className="btn big primary" onClick={() => setDialog("tsumo")}>
+            ツモ
+          </button>
+          <button type="button" className="btn big primary" onClick={() => setDialog("ron")}>
+            ロン
+          </button>
+          <button type="button" className="btn big dark" onClick={() => setDialog("draw")}>
+            流局
+          </button>
+          {hint ? (
+            <button type="button" className="btn big end" aria-label="対局を終了" onClick={() => setDialog("end")}>
+              終了
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="game-side">
-      {hint ? (
-        <div className="end-hint" role="status">
-          <div>
-            <b>{hint}</b>
-            <br />
-            終わる時は「対局を終了」を押してください。続ける時はそのまま操作できます。
-          </div>
-          <button type="button" className="btn primary" onClick={() => setDialog("end")}>
-            対局を終了
-          </button>
-        </div>
-      ) : null}
-
-      <div className="actions-main">
-        <button type="button" className="btn big primary" onClick={() => setDialog("tsumo")}>
-          ツモ
-        </button>
-        <button type="button" className="btn big primary" onClick={() => setDialog("ron")}>
-          ロン
-        </button>
-        <button type="button" className="btn big dark" onClick={() => setDialog("draw")}>
-          流局
-        </button>
-      </div>
       <div className="actions-sub">
         <button type="button" className="btn" onClick={() => setDialog("transfer")}>
           受け渡し
@@ -158,6 +153,21 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
           対局を終了
         </button>
       </div>
+
+      <div className="viewer-row">
+        <span className="muted">手前に表示する人</span>
+        <div className="chips tight" role="group" aria-label="手前に表示する人">
+          {game.seats.map((id, seat) => (
+            <button key={id} type="button" className={`chip small${seat === viewer ? " on" : ""}`} aria-pressed={seat === viewer} onClick={() => setViewer(seat)}>
+              {room.players.find((p) => p.id === id)?.name ?? "?"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="muted small">
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。点数の近くの小さい数字は、手前の人との点差です。
+        {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
+      </p>
 
       <section className="card">
         <h3 className="card-title">この対局の記録</h3>
