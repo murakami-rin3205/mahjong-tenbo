@@ -53,6 +53,20 @@ export const PLAYER_COLORS = [
 /** リーチの時の声の種類 */
 export const PLAYER_VOICES: PlayerVoice[] = ["m", "f", "girl", "senior"];
 
+/**
+ * 席ごとに違う声になるように割り当てる（1台を卓の真ん中に置いて、全員で使う時のため）。
+ * 声を決めている人はその声のまま。決めていない人には、まだ誰も使っていない声を席の順に配る。
+ * first は、配る時に最初に使う声（その端末の「設定」の声）。
+ */
+export function spreadVoices(chosen: (PlayerVoice | undefined)[], first?: PlayerVoice): PlayerVoice[] {
+  const order = first ? [first, ...PLAYER_VOICES.filter((v) => v !== first)] : [...PLAYER_VOICES];
+  const free = order.filter((v) => !chosen.includes(v));
+  // 声の種類より席が多い時だけ、同じ声をもう一度使う（4人までなら起きない）
+  const pool = free.length > 0 ? free : order;
+  let next = 0;
+  return chosen.map((v) => v ?? pool[next++ % pool.length]);
+}
+
 const MAX_PLAYERS = 200;
 const RIICHI = 1000;
 

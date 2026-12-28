@@ -2,7 +2,7 @@
 // 対局中の画面（卓・操作ボタン・この対局の記録）。
 import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtTime } from "@/lib/format";
-import { endHint, endReason, standing } from "@/lib/room";
+import { endHint, endReason, spreadVoices, standing } from "@/lib/room";
 import { roundName, rulesSummary, WINDS } from "@/lib/rules";
 import type { Game, Room } from "@/lib/types";
 import { CenterTable } from "./CenterTable";
@@ -11,7 +11,7 @@ import type { DialogKind } from "./GameDialogs";
 import { ColorDot, Delta, Modal } from "./ui";
 import type { Face } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
-import { playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import { PLAYER_VOICE_OPTIONS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
@@ -89,10 +89,18 @@ export function GameTable({
   const reason = endReason(game);
   const close = () => setDialog(null);
 
-  /** その席の人の声。その人が決めていなければ、この端末の設定の声。端末が「鳴らさない」なら鳴らさない */
+  /** 席の人が自分で決めた声（決めていない席は無し） */
+  const chosenVoices = game.seats.map((id) => room.players.find((p) => p.id === id)?.voice);
+  /** 卓の真ん中に置いた時の声。決めていない人にも、ほかの席と違う声を配る（席ごとに違う声でリーチが鳴るように） */
+  const centerVoices = spreadVoices(chosenVoices, riichiVoice === "off" ? undefined : riichiVoice);
+  /**
+   * その席の声。端末が「鳴らさない」なら鳴らさない。
+   * 卓の真ん中に置いている時は、席ごとに違う声。手元で見ている時は、その人が決めた声（決めていなければ、この端末の設定の声）。
+   */
   const voiceOf = (seat: number): RiichiVoice => {
     if (riichiVoice === "off") return "off";
-    return room.players.find((p) => p.id === game.seats[seat])?.voice ?? riichiVoice;
+    if (center) return centerVoices[seat];
+    return chosenVoices[seat] ?? riichiVoice;
   };
   const seatVoices = game.seats.map((_, seat) => voiceOf(seat)).join(",");
   // リーチの音は、席の人の声ぶんを先に読み込んでおく（押してすぐ鳴るように）
@@ -250,6 +258,11 @@ export function GameTable({
       <p className="muted small">
         リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、効果音とその人の声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         「卓の真ん中に置いて、みんなで見る」を押すと、それぞれの席の人の向きで点数とボタンが出ます。スマホの下の辺を、手前に表示する人（{viewerName}さん）に向けて置いてください。
+        {riichiVoice === "off"
+          ? ""
+          : `卓の真ん中に置いた時は、席ごとに違う声でリーチが鳴ります（${game.seats
+              .map((id, seat) => `${room.players.find((p) => p.id === id)?.name ?? "?"}さん＝${PLAYER_VOICE_OPTIONS.find((o) => o.value === centerVoices[seat])?.label ?? ""}`)
+              .join("、")}）。声を決めていない人には、ほかの人と違う声を自動で割り当てます。`}
         {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
       </p>
 

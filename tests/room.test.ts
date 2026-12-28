@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ActionError, applyAction, ConflictError, endHint, endReason, newRoom, standing } from "../lib/room.ts";
+import { ActionError, applyAction, ConflictError, endHint, endReason, newRoom, spreadVoices, standing } from "../lib/room.ts";
 import type { ApplyContext, ResultOp } from "../lib/room.ts";
 import { defaultRules } from "../lib/rules.ts";
 import { POT } from "../lib/types.ts";
@@ -333,6 +333,26 @@ test("対局者ごとにリーチの声を決められる", () => {
   // 無い種類・無い人は受け付けない
   assert.throws(() => applyAction(room, { type: "player_voice", id: a.id, voice: "robot" } as unknown as Action, ctx), ActionError);
   assert.throws(() => applyAction(room, { type: "player_voice", id: "nobody", voice: "m" }, ctx), ActionError);
+});
+
+test("卓の真ん中に置いた時は、席ごとに違う声を割り当てる", () => {
+  // 誰も決めていない：4席とも違う声。最初の席は、端末の設定の声
+  assert.deepEqual(spreadVoices([undefined, undefined, undefined, undefined], "f"), ["f", "m", "girl", "senior"]);
+  assert.deepEqual(spreadVoices([undefined, undefined, undefined, undefined]), ["m", "f", "girl", "senior"]);
+  // 決めている人はその声のまま。決めていない人には、残っている声を配る
+  assert.deepEqual(spreadVoices(["senior", undefined, "girl", undefined], "m"), ["senior", "m", "girl", "f"]);
+  // 端末の設定の声を、もう誰かが決めていたら、その声は配らない
+  assert.deepEqual(spreadVoices([undefined, "m", undefined, undefined], "m"), ["f", "m", "girl", "senior"]);
+  // 同じ声を決めた人が2人いても、その人たちの声は変えない。ほかの人には違う声
+  assert.deepEqual(spreadVoices(["m", "m", undefined, undefined], "m"), ["m", "m", "f", "girl"]);
+  // 3人麻雀
+  assert.deepEqual(spreadVoices([undefined, "f", undefined], "senior"), ["senior", "f", "m"]);
+  // どの場合も、決めていない席どうしが同じ声にならない
+  for (const first of ["m", "f", "girl", "senior"] as const) {
+    const v = spreadVoices([undefined, undefined, undefined, undefined], first);
+    assert.equal(new Set(v).size, 4);
+    assert.equal(v[0], first);
+  }
 });
 
 test("対局の結果を消すと集計から外れ、元に戻せる", async () => {
