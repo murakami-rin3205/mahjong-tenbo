@@ -1,0 +1,171 @@
+"use client";
+// 設定（部屋の名前・共有・既定のルール）。
+import { useEffect, useState } from "react";
+import { defaultRules, rulesSummary } from "@/lib/rules";
+import type { Mode, Room, Rules } from "@/lib/types";
+import { RulesEditor } from "./RulesEditor";
+import { Field, Seg } from "./ui";
+import type { RoomApi } from "./useRoom";
+
+/** 共有用の URL と QR コード */
+export function SharePanel({ notify }: { notify: (m: string, kind?: "info" | "error") => void }) {
+  const [url, setUrl] = useState("");
+  const [qr, setQr] = useState("");
+
+  useEffect(() => {
+    const u = `${window.location.origin}${window.location.pathname}`;
+    setUrl(u);
+    let cancelled = false;
+    import("qrcode")
+      .then((QR) => QR.toDataURL(u, { margin: 1, width: 440, errorCorrectionLevel: "M" }))
+      .then((data) => {
+        if (!cancelled) setQr(data);
+      })
+      .catch(() => {
+        /* QR コードが作れなくても、URL のコピーは使える */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      notify("URL をコピーしました。");
+    } catch {
+      notify("コピーできませんでした。URL を長押しして選んでください。", "error");
+    }
+  };
+
+  return (
+    <div className="share">
+      <p className="note">
+        この URL を知っている人は、だれでも同じ点数を見て、操作できます。仲間にだけ送ってください。
+      </p>
+      <div className="share-url">
+        <input className="input" readOnly value={url} aria-label="この部屋の URL" onFocus={(e) => e.currentTarget.select()} />
+        <button type="button" className="btn primary" onClick={copy}>
+          コピー
+        </button>
+      </div>
+      {qr ? (
+        <div className="qr">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt="この部屋の URL の QR コード" width={220} height={220} />
+          <span className="muted small">スマホのカメラで読み取ると、同じ部屋が開きます。</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function SettingsTab({
+  room,
+  api,
+  notify,
+}: {
+  room: Room;
+  api: RoomApi;
+  notify: (m: string, kind?: "info" | "error") => void;
+}) {
+  const [name, setName] = useState(room.name);
+  const [mode, setMode] = useState<Mode>(4);
+  const [rules, setRules] = useState<Rules>(() => structuredClone(room.defaults[4]));
+  const [dirty, setDirty] = useState(false);
+
+  // ほかの人が既定のルールを変えた時は、編集中でなければ追いかける
+  const saved = room.defaults[mode];
+  useEffect(() => {
+    if (!dirty) setRules(structuredClone(saved));
+  }, [saved, dirty]);
+
+  const changeMode = (m: Mode) => {
+    setMode(m);
+    setRules(structuredClone(room.defaults[m]));
+    setDirty(false);
+  };
+
+  const saveName = async () => {
+    if (await api.dispatch({ type: "room_rename", name })) notify("部屋の名前を変えました。");
+  };
+  const saveRules = async () => {
+    if (await api.dispatch({ type: "defaults_set", rules })) {
+      setDirty(false);
+      notify("ルールを保存しました。次の対局から使われます。");
+    }
+  };
+
+  return (
+    <div className="stack">
+      <section className="card">
+        <h2 className="card-title big">この部屋を共有する</h2>
+        <SharePanel notify={notify} />
+      </section>
+
+      <section className="card">
+        <h2 className="card-title">部屋の名前</h2>
+        <form
+          className="add-inline"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveName();
+          }}
+        >
+          <input className="input" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} aria-label="部屋の名前" />
+          <button type="submit" className="btn" disabled={!name.trim() || name.trim() === room.name || api.pending}>
+            変更する
+          </button>
+        </form>
+      </section>
+
+      <section className="card">
+        <h2 className="card-title">ふだんのルール</h2>
+        <p className="muted small">新しい対局を始める時の初期値です。対局を始める画面でも、その回だけ変えられます。対局中のルールは変わりません。</p>
+        <Field label="人数">
+          <Seg
+            value={mode}
+            options={[
+              { value: 4, label: "4人麻雀" },
+              { value: 3, label: "3人麻雀" },
+            ]}
+            onChange={changeMode}
+          />
+        </Field>
+        <p className="rules-summary">{rulesSummary(saved)}</p>
+        <RulesEditor
+          rules={rules}
+          onChange={(r) => {
+            setRules(r);
+            setDirty(true);
+          }}
+        />
+        <div className="btn-row end">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setRules(defaultRules(mode));
+              setDirty(true);
+            }}
+          >
+            一般的なルールに戻す
+          </button>
+          <button type="button" className="btn primary" disabled={!dirty || api.pending} onClick={saveRules}>
+            ルールを保存
+          </button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2 className="card-title">使い方のメモ</h2>
+        <ul className="notes">
+          <li>同じ URL を開いている全員の画面が、数秒で同じ点数になります。だれのスマホからでも入力できます。</li>
+          <li>入力を間違えた時は、対局の画面の「元に戻す」で1つずつ取り消せます。点数を直接直す時は「手動修正」を使います。</li>
+          <li>対局を終了すると、順位と成績（pt）が計算されて「成績」にたまります。</li>
+          <li>成績の pt は「（点数 − 返し点）÷ 1,000 ＋ 順位ウマ」で、1位にはオカ（返し点と持ち点の差の人数分）が足されます。同点の時は起家に近い人が上の順位です。</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

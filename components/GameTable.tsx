@@ -1,0 +1,208 @@
+"use client";
+// 対局中の画面（卓・操作ボタン・この対局の記録）。
+import { useEffect, useMemo, useState } from "react";
+import { fmt, fmtTime } from "@/lib/format";
+import { endHint, standing } from "@/lib/room";
+import { roundName, rulesSummary, WINDS } from "@/lib/rules";
+import type { Game, Room } from "@/lib/types";
+import { ChomboDialog, DrawDialog, EditDialog, EndDialog, TransferDialog, UndoDialog, WinDialog } from "./GameDialogs";
+import type { DialogKind } from "./GameDialogs";
+import { ColorDot, Delta, Modal } from "./ui";
+import type { RoomApi } from "./useRoom";
+
+function useViewer(roomId: string, game: Game): [number, (seat: number) => void] {
+  const key = `mj:view:${roomId}`;
+  const [playerId, setPlayerId] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setPlayerId(window.localStorage.getItem(key));
+    } catch {
+      /* 保存できない環境では起家の視点のまま */
+    }
+  }, [key]);
+  const seat = Math.max(0, playerId ? game.seats.indexOf(playerId) : 0);
+  const set = (s: number) => {
+    const id = game.seats[s];
+    setPlayerId(id);
+    try {
+      window.localStorage.setItem(key, id);
+    } catch {
+      /* 何もしない */
+    }
+  };
+  return [seat, set];
+}
+
+export function GameTable({ room, game, api }: { room: Room; game: Game; api: RoomApi }) {
+  const n = game.seats.length;
+  const dealer = game.round % n;
+  const [viewer, setViewer] = useViewer(room.id, game);
+  // 入力の窓を開いた時点の操作番号を覚えておく（開いている間にほかの人が操作したら、入力をやり直してもらう）
+  const [opened, setOpened] = useState<{ kind: DialogKind; seq: number } | null>(null);
+  const setDialog = (kind: DialogKind | null) => setOpened(kind ? { kind, seq: game.seq } : null);
+  const stale = opened !== null && opened.seq !== game.seq;
+  const dialog = opened && !stale ? opened.kind : null;
+  const ranks = useMemo(() => standing(game.scores, game.rules).rank, [game.scores, game.rules]);
+  const hint = endHint(game);
+  const close = () => setDialog(null);
+
+  // 自分（視点の人）を手前に置き、反時計回りに 下家 → 対面 → 上家
+  const positions = n === 4 ? ["bottom", "right", "top", "left"] : ["bottom", "right", "left"];
+  const seatAt = (offset: number) => (viewer + offset) % n;
+
+  const seatCard = (seat: number, pos: string) => {
+    const p = room.players.find((x) => x.id === game.seats[seat]);
+    const wind = WINDS[(seat - dealer + n) % n];
+    const isDealer = seat === dealer;
+    const riichi = game.riichi[seat];
+    return (
+      <div key={seat} className={`seat pos-${pos}${isDealer ? " is-dealer" : ""}${riichi ? " is-riichi" : ""}`}>
+        <div className="seat-head">
+          <span className={`wind${isDealer ? " dealer" : ""}`}>{wind}</span>
+          <span className="seat-name">
+            <ColorDot color={p?.color ?? "#999"} />
+            {p?.name ?? "?"}
+          </span>
+          <span className={`rank-badge r${ranks[seat]}`}>{ranks[seat]}位</span>
+        </div>
+        <div className={`seat-score num${game.scores[seat] < 0 ? " minus" : ""}`}>{fmt(game.scores[seat])}</div>
+        <div className="seat-diff">
+          {seat === viewer ? <span className="muted">視点</span> : <Delta value={game.scores[seat] - game.scores[viewer]} />}
+        </div>
+        <button
+          type="button"
+          className={`riichi-btn${riichi ? " on" : ""}`}
+          aria-pressed={riichi}
+          disabled={api.pending}
+          onClick={() => api.dispatch({ type: "riichi", seat, on: !riichi })}
+        >
+          <span className="stick" aria-hidden="true" />
+          {riichi ? "リーチ中（取消）" : "リーチ"}
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="game">
+      <div className={`felt n${n}`}>
+        {positions.map((pos, offset) => seatCard(seatAt(offset), pos))}
+        <div className="center">
+          <div className="center-round">{roundName(game.round, game.rules.mode)}</div>
+          <div className="center-honba">{game.honba}本場</div>
+          <div className="center-pot">
+            <span className="stick" aria-hidden="true" />
+            供託 <b className="num">{fmt(game.pot)}</b>
+          </div>
+        </div>
+      </div>
+
+      <div className="viewer-row">
+        <span className="muted">手前に表示する人</span>
+        <div className="chips tight" role="group" aria-label="手前に表示する人">
+          {game.seats.map((id, seat) => (
+            <button key={id} type="button" className={`chip small${seat === viewer ? " on" : ""}`} aria-pressed={seat === viewer} onClick={() => setViewer(seat)}>
+              {room.players.find((p) => p.id === id)?.name ?? "?"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {hint ? (
+        <div className="end-hint" role="status">
+          <div>
+            <b>{hint}</b>
+            <br />
+            終わる時は「対局を終了」を押してください。続ける時はそのまま操作できます。
+          </div>
+          <button type="button" className="btn primary" onClick={() => setDialog("end")}>
+            対局を終了
+          </button>
+        </div>
+      ) : null}
+
+      <div className="actions-main">
+        <button type="button" className="btn big primary" onClick={() => setDialog("tsumo")}>
+          ツモ
+        </button>
+        <button type="button" className="btn big primary" onClick={() => setDialog("ron")}>
+          ロン
+        </button>
+        <button type="button" className="btn big dark" onClick={() => setDialog("draw")}>
+          流局
+        </button>
+      </div>
+      <div className="actions-sub">
+        <button type="button" className="btn" onClick={() => setDialog("transfer")}>
+          受け渡し
+        </button>
+        <button type="button" className="btn" onClick={() => setDialog("chombo")}>
+          チョンボ
+        </button>
+        <button type="button" className="btn" onClick={() => setDialog("edit")}>
+          手動修正
+        </button>
+        <button type="button" className="btn" disabled={game.log.length === 0} onClick={() => setDialog("undo")}>
+          元に戻す
+        </button>
+      </div>
+      <div className="actions-end">
+        <span className="muted small">{rulesSummary(game.rules)}</span>
+        <button type="button" className="btn ghost" onClick={() => setDialog("end")}>
+          対局を終了
+        </button>
+      </div>
+
+      <section className="card">
+        <h3 className="card-title">この対局の記録</h3>
+        {game.log.length === 0 ? (
+          <p className="muted">まだ記録がありません。リーチや和了を入力すると、ここに並びます。</p>
+        ) : (
+          <ol className="log">
+            {[...game.log].reverse().map((l) => (
+              <li key={l.id}>
+                <div className="log-head">
+                  <span className="log-label">{l.label}</span>
+                  <span className="muted small">{fmtTime(l.at)}</span>
+                </div>
+                <div className="log-text">{l.text}</div>
+                <div className="log-deltas">
+                  {l.deltas.map((d, seat) =>
+                    d === 0 ? null : (
+                      <span key={seat} className="log-delta">
+                        {room.players.find((p) => p.id === game.seats[seat])?.name} <Delta value={d} />
+                      </span>
+                    ),
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {stale ? (
+        <Modal
+          title="ほかの人が操作しました"
+          onClose={close}
+          footer={
+            <button type="button" className="btn primary" onClick={close}>
+              閉じる
+            </button>
+          }
+        >
+          <p className="note">
+            入力している間に、ほかの人が点数を動かしました。二重に記録しないように、入力の窓を閉じます。最新の点数を確かめて、必要ならもう一度入力してください。
+          </p>
+        </Modal>
+      ) : null}
+      {dialog === "tsumo" || dialog === "ron" ? <WinDialog kind={dialog} room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "draw" ? <DrawDialog room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "transfer" ? <TransferDialog room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "chombo" ? <ChomboDialog room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "edit" ? <EditDialog room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "undo" ? <UndoDialog room={room} game={game} api={api} onClose={close} /> : null}
+      {dialog === "end" ? <EndDialog room={room} game={game} api={api} onClose={close} /> : null}
+    </div>
+  );
+}
