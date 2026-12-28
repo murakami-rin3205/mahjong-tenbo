@@ -411,7 +411,7 @@ export function ResultsTab({
           <Ranking stats={stats} mode={mode} />
         ) : (
           <div ref={historyRef} className="history-area">
-            {guide ? (
+            {guide && history.some((r) => !r.deleted) ? (
               <p className="note guide" role="status">
                 消したい対局の「この結果を消す」を押してください。消す前に、もう一度確認の画面が出ます。
               </p>
