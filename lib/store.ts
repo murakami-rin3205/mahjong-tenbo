@@ -76,7 +76,8 @@ async function createPostgresDriver(): Promise<Driver> {
     max: 3,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 8_000,
-    ssl: isLocalHost ? false : { rejectUnauthorized: false },
+    // 公開サイトでは通信を暗号化し、接続先の証明書も確かめる
+    ssl: isLocalHost ? false : { rejectUnauthorized: true },
   });
   // 待機中の接続が切れても止めない（次の問い合わせでつなぎ直す）
   pool.on("error", (err) => console.error("[store] pool error:", err.message));
