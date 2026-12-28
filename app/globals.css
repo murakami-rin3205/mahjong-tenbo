@@ -705,52 +705,52 @@ details.more.open-card > summary {
 
 /* 文字を入力している間（キーボードが出ている間）は、見えている範囲に窓を収める。
    高さと位置は ui.tsx の Modal が入れる。確定のボタンがキーボードに隠れない */
-.modal-back.kb {
+.modal-back[data-kb] {
   align-items: flex-end;
   padding: 0;
 }
 
-.modal-back.kb .modal {
+.modal-back[data-kb] .modal {
   max-height: 100%;
 }
 
-.modal-back.kb .modal-head {
+.modal-back[data-kb] .modal-head {
   padding-top: 2px;
   padding-bottom: 2px;
 }
 
-.modal-back.kb .modal-foot {
+.modal-back[data-kb] .modal-foot {
   padding-top: 6px;
   padding-bottom: 6px;
 }
 
-.modal-back.kb .modal-foot .btn {
+.modal-back[data-kb] .modal-foot .btn {
   min-height: 44px;
 }
 
 /* 点数の要約は、名前と増減だけの1段にして、入力欄の見える場所を広くとる */
-.modal-back.kb .modal-summary {
+.modal-back[data-kb] .modal-summary {
   padding-top: 5px;
 }
 
-.modal-back.kb .pv {
+.modal-back[data-kb] .pv {
   --pv-h: 0px;
   padding: 3px 6px;
 }
 
-.modal-back.kb .pv.empty {
+.modal-back[data-kb] .pv.empty {
   padding: 5px 8px;
   font-size: 12.5px;
   line-height: 1.4;
 }
 
-.modal-back.kb .pv-headline.plain,
-.modal-back.kb .pv-after,
-.modal-back.kb .pv-next {
+.modal-back[data-kb] .pv-headline.plain,
+.modal-back[data-kb] .pv-after,
+.modal-back[data-kb] .pv-next {
   display: none;
 }
 
-.modal-back.kb .pv-grid {
+.modal-back[data-kb] .pv-grid {
   margin: 2px 0;
 }
 
@@ -3000,86 +3000,522 @@ details.more.open-card > summary {
   .center-pot b {
     font-size: 14px;
   }
+}
 
-  /* 入力の窓：画面の中央に出す。点数の要約と確定ボタンは右の列にいつも見えている */
-  .modal-back {
+/* ── 横長で、縦が短い窓（スマホの横向き／卓の真ん中に置いて左右の席に向けた時）──
+   画面の中央に出す。点数の要約と確定ボタンは右の列にいつも見えている。
+   .low は ui.tsx の Modal が付ける */
+.modal-back.low {
+  align-items: center;
+  padding: 6px;
+}
+
+.modal-back.low .modal {
+  max-width: 620px;
+  max-height: 100%;
+  border-radius: 14px;
+}
+
+.modal-back.low .modal-head {
+  padding: 0 4px 0 14px;
+}
+
+.modal-back.low .modal-body {
+  padding: 8px 14px 12px;
+}
+
+.modal-back.low .modal-foot {
+  padding: 8px 12px 10px;
+}
+
+.modal-back.low .modal:has(> .modal-summary) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 252px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-width: 900px;
+}
+
+.modal-back.low .modal:has(> .modal-summary) > .modal-head {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.modal-back.low .modal:has(> .modal-summary) > .modal-body {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+  border-right: 1px solid var(--line);
+}
+
+.modal-back.low .modal:has(> .modal-summary) > .modal-summary {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 8px 10px 0;
+  border-top: 0;
+  overflow-y: auto;
+}
+
+.modal-back.low .modal:has(> .modal-summary) > .modal-foot {
+  grid-column: 2;
+  grid-row: 3;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  border-top: 0;
+}
+
+.modal-back.low .modal:has(> .modal-summary) > .modal-foot .btn {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* 右の列は縦に余裕があるので、2列に並べて確定後の点数も出す */
+.modal-back.low .modal:has(> .modal-summary) .pv {
+  --pv-h: 0px;
+  justify-content: flex-start;
+}
+
+.modal-back.low .modal:has(> .modal-summary) .pv-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.modal-back.low .modal:has(> .modal-summary) .pv-after {
+  display: block;
+}
+
+/* ── 窓を、開いた人の席に向ける（卓の真ん中に置いている時） ── */
+.modal-back.face-top {
+  transform: rotate(180deg);
+}
+
+.modal-back.face-left,
+.modal-back.face-right {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  height: 100dvw;
+}
+
+.modal-back.face-left {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.modal-back.face-right {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.modal-back.face-left .modal,
+.modal-back.face-right .modal {
+  max-height: calc(100% - 8px);
+}
+
+.modal-back.face-left.low .modal,
+.modal-back.face-right.low .modal {
+  max-height: 100%;
+}
+
+/* 向きを変えた窓の「下」は画面の横や上の辺なので、ホームバーの分の余白は要らない */
+.modal-back.face-top .modal-foot,
+.modal-back.face-left .modal-foot,
+.modal-back.face-right .modal-foot {
+  padding-bottom: 10px;
+}
+
+/* ── 卓の真ん中に置く表示 ───────────────────────────────────────────── */
+.center-mode-btn {
+  width: 100%;
+  gap: 8px;
+}
+
+/* 真ん中に置く表示の間は、後ろにあるふつうの対局画面を隠す */
+.game.is-center > .game-table,
+.game.is-center > .game-dock,
+.game.is-center > .game-side {
+  display: none;
+}
+
+.ct {
+  --ct-thick: 118px; /* 席の札の厚み（その席の人から見た高さ） */
+  --ct-gap: 8px;
+  --ct-score: 32px;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: var(--ct-thick) minmax(0, 1fr) var(--ct-thick);
+  grid-template-rows: var(--ct-thick) minmax(0, 1fr) var(--ct-thick);
+  grid-template-areas:
+    "top top top"
+    "left center right"
+    "bottom bottom bottom";
+  gap: var(--ct-gap);
+  padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+    calc(8px + env(safe-area-inset-left));
+  background: radial-gradient(ellipse at center, #2a8562 0%, var(--felt) 45%, var(--felt-dark) 100%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 3人の時は対面がいないので、上の段を詰める */
+.ct.n3 {
+  grid-template-rows: minmax(0, 1fr) var(--ct-thick);
+  grid-template-areas:
+    "left center right"
+    "bottom bottom bottom";
+}
+
+.ct-seat {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.ct-seat.pos-top {
+  grid-area: top;
+}
+
+.ct-seat.pos-bottom {
+  grid-area: bottom;
+}
+
+.ct-seat.pos-left {
+  grid-area: left;
+}
+
+.ct-seat.pos-right {
+  grid-area: right;
+}
+
+.ct-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 40%);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.ct-panel.is-dealer {
+  border-color: var(--accent);
+}
+
+.ct-panel.is-riichi {
+  background: #fff4f3;
+  border-color: var(--minus);
+}
+
+/* 対面の人には逆さ、左右の人には横向きにして見せる */
+.ct-seat.pos-top .ct-panel {
+  transform: rotate(180deg);
+}
+
+.ct-seat.pos-left .ct-panel,
+.ct-seat.pos-right .ct-panel {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100cqh;
+  height: 100cqw;
+}
+
+.ct-seat.pos-left .ct-panel {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.ct-seat.pos-right .ct-panel {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.ct-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ct-round {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.ct-head .wind {
+  width: 22px;
+  height: 22px;
+}
+
+.ct-name {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.ct-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-score {
+  font-size: var(--ct-score);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.ct-score.minus {
+  color: var(--minus);
+}
+
+.ct-diff {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ct-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ct-btns .riichi-btn {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  margin-top: 0;
+}
+
+.ct-btns .btn {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+.ct-center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.32);
+  text-align: center;
+}
+
+.ct-center-info {
+  color: #fff;
+}
+
+.ct-center-round {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.ct-center-sub {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ct-center-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.ct-center-btns .btn {
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+/* 終わる条件（飛び・全局終了）を満たした時だけ出る、終了のボタン */
+.ct-center-btns .btn.end {
+  background: #fff;
+  border: 2px solid var(--accent);
+  color: var(--accent-dark);
+  font-weight: 800;
+}
+
+/* スマホを横向きに置いた時は、左右の席を画面の高さいっぱいに、上下の席を真ん中の列に並べる */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ct {
+    grid-template-areas:
+      "left top right"
+      "left center right"
+      "left bottom right";
+  }
+
+  /* 3人の時は対面がいないので、真ん中を広く使う */
+  .ct.n3 {
+    grid-template-areas:
+      "left center right"
+      "left bottom right";
+  }
+
+  .ct-center {
+    flex-direction: row;
     align-items: center;
-    padding: 6px;
+    padding: 6px 10px;
   }
 
-  .modal {
-    max-width: 620px;
-    max-height: calc(100dvh - 12px);
-    border-radius: 14px;
-  }
-
-  .modal-head {
-    padding: 0 4px 0 14px;
-  }
-
-  .modal-body {
-    padding: 8px 14px 12px;
-  }
-
-  .modal-foot {
-    padding: 8px 12px 10px;
-  }
-
-  .modal:has(> .modal-summary) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 252px;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    max-width: 900px;
-  }
-
-  .modal:has(> .modal-summary) > .modal-head {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .modal:has(> .modal-summary) > .modal-body {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-    border-right: 1px solid var(--line);
-  }
-
-  .modal:has(> .modal-summary) > .modal-summary {
-    grid-column: 2;
-    grid-row: 2;
+  .ct-center-info {
+    flex: none;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    min-height: 0;
-    padding: 8px 10px 0;
-    border-top: 0;
-    overflow-y: auto;
   }
 
-  .modal:has(> .modal-summary) > .modal-foot {
-    grid-column: 2;
-    grid-row: 3;
-    gap: 8px;
-    padding: 8px 10px 10px;
-    border-top: 0;
+  .ct-center-round {
+    font-size: 18px;
   }
 
-  .modal:has(> .modal-summary) > .modal-foot .btn {
-    padding-left: 10px;
-    padding-right: 10px;
+  .ct-center-btns {
+    flex: 1 1 auto;
+    flex-direction: row;
+    max-width: 620px;
   }
 
-  /* 右の列は縦に余裕があるので、2列に並べて確定後の点数も出す */
-  .modal:has(> .modal-summary) .pv {
-    --pv-h: 0px;
-    justify-content: flex-start;
+  .ct-center-btns .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* 幅の狭いスマホ、縦がとても短い横向きでは、席の札を薄くして、真ん中のボタンの場所を空ける */
+@media (max-width: 359px), (orientation: landscape) and (max-height: 340px) {
+  .ct {
+    --ct-thick: 102px;
   }
 
-  .modal:has(> .modal-summary) .pv-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  .ct-round {
+    display: none;
   }
 
-  .modal:has(> .modal-summary) .pv-after {
-    display: block;
+  .ct-panel {
+    padding: 4px 8px 4px 10px;
+  }
+
+  .ct-btns {
+    gap: 4px;
+  }
+
+  .ct-center {
+    padding: 4px;
+  }
+
+  .ct-center-btns .btn {
+    padding: 0;
+    font-size: 12.5px;
+  }
+}
+
+/* タブレットなど広い画面では、大きく見せる */
+@media (min-width: 700px) and (min-height: 700px) {
+  .ct {
+    --ct-thick: 168px;
+    --ct-gap: 12px;
+    --ct-score: 50px;
+  }
+
+  .ct-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 36%);
+    gap: 14px;
+    padding: 10px 14px 10px 18px;
+  }
+
+  .ct-round {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .ct-head .wind {
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+
+  .ct-name {
+    font-size: 20px;
+    line-height: 30px;
+  }
+
+  .ct-head .rank-badge {
+    font-size: 15px;
+    padding: 5px 8px;
+  }
+
+  .ct-diff {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .ct-btns {
+    gap: 10px;
+  }
+
+  .ct-btns .riichi-btn,
+  .ct-btns .btn {
+    min-height: 60px;
+    font-size: 19px;
+  }
+
+  .ct-center {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .ct-center-round {
+    font-size: 40px;
+  }
+
+  .ct-center-sub {
+    font-size: 19px;
+  }
+
+  .ct-center-btns {
+    gap: 10px;
+    max-width: 440px;
+  }
+
+  .ct-center-btns .btn {
+    min-height: 56px;
+    font-size: 18px;
   }
 }
 

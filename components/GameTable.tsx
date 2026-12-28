@@ -5,9 +5,11 @@ import { fmt, fmtTime } from "@/lib/format";
 import { endHint, endReason, standing } from "@/lib/room";
 import { roundName, rulesSummary, WINDS } from "@/lib/rules";
 import type { Game, Room } from "@/lib/types";
+import { CenterTable } from "./CenterTable";
 import { ChomboDialog, DrawDialog, EditDialog, EndDialog, TransferDialog, UndoDialog, WinDialog } from "./GameDialogs";
 import type { DialogKind } from "./GameDialogs";
 import { ColorDot, Delta, Modal } from "./ui";
+import type { Face } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
 import { playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
@@ -36,6 +38,29 @@ function useViewer(roomId: string, game: Game): [number, (seat: number) => void]
   return [seat, set];
 }
 
+/** 「卓の真ん中に置く表示」にしているかを、この端末に覚えておく（部屋ごと） */
+function useCenterMode(roomId: string): [boolean, (on: boolean) => void] {
+  const key = `mj:center:${roomId}`;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      setOn(window.localStorage.getItem(key) === "1");
+    } catch {
+      /* 保存できない環境では、ふつうの表示のまま */
+    }
+  }, [key]);
+  const set = (next: boolean) => {
+    setOn(next);
+    try {
+      if (next) window.localStorage.setItem(key, "1");
+      else window.localStorage.removeItem(key);
+    } catch {
+      /* 何もしない */
+    }
+  };
+  return [on, set];
+}
+
 export function GameTable({
   room,
   game,
@@ -53,8 +78,10 @@ export function GameTable({
   const dealer = game.round % n;
   const [viewer, setViewer] = useViewer(room.id, game);
   // 入力の窓を開いた時点の操作番号を覚えておく（開いている間にほかの人が操作したら、入力をやり直してもらう）
-  const [opened, setOpened] = useState<{ kind: DialogKind; seq: number } | null>(null);
+  // winner・face は、卓の真ん中に置いている時に、自分の席のボタンから開いた場合だけ入る
+  const [opened, setOpened] = useState<{ kind: DialogKind; seq: number; winner?: number; face?: Face } | null>(null);
   const setDialog = (kind: DialogKind | null) => setOpened(kind ? { kind, seq: game.seq } : null);
+  const [center, setCenter] = useCenterMode(room.id);
   const stale = opened !== null && opened.seq !== game.seq;
   const dialog = opened && !stale ? opened.kind : null;
   const ranks = useMemo(() => standing(game.scores, game.rules).rank, [game.scores, game.rules]);
@@ -124,7 +151,7 @@ export function GameTable({
   };
 
   return (
-    <div className="game">
+    <div className={`game${center ? " is-center" : ""}`}>
       <div className="game-table">
       <div className={`felt n${n}`}>
         {positions.map((pos, offset) => seatCard(seatAt(offset), pos))}
@@ -182,6 +209,19 @@ export function GameTable({
           元に戻す
         </button>
       </div>
+      <button type="button" className="btn center-mode-btn" onClick={() => setCenter(true)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2zM12 7v3M12 14v3M9 12h.01M15 12h.01"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        卓の真ん中に置いて、みんなで見る
+      </button>
       <div className="actions-end">
         <span className="muted small">{rulesSummary(game.rules)}</span>
         <button type="button" className="btn ghost" onClick={() => setDialog("end")}>
@@ -201,6 +241,7 @@ export function GameTable({
       </div>
       <p className="muted small">
         リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、効果音と声が鳴ります（「設定」で変えられます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
+        「卓の真ん中に置いて、みんなで見る」を押すと、それぞれの席の人の向きで点数とボタンが出ます。スマホの下の辺を、手前に表示する人（{viewerName}さん）に向けて置いてください。
         {awake === "on" ? "対局中は、この画面が自動で消えないようにしています（「設定」で変えられます）。" : ""}
       </p>
 
@@ -248,7 +289,26 @@ export function GameTable({
           </p>
         </Modal>
       ) : null}
-      {dialog === "tsumo" || dialog === "ron" ? <WinDialog kind={dialog} room={room} game={game} api={api} onClose={close} /> : null}
+      {center ? (
+        <CenterTable
+          room={room}
+          game={game}
+          viewer={viewer}
+          ranks={ranks}
+          pending={api.pending}
+          endLabel={hint ? (reason === "tobi" ? "飛び" : "全局終了") : null}
+          canUndo={game.log.length > 0}
+          onRiichi={toggleRiichi}
+          onWin={(kind, seat, face) => setOpened({ kind, seq: game.seq, winner: seat, face })}
+          onDraw={() => setDialog("draw")}
+          onUndo={() => setDialog("undo")}
+          onEnd={() => setDialog("end")}
+          onExit={() => setCenter(false)}
+        />
+      ) : null}
+      {dialog === "tsumo" || dialog === "ron" ? (
+        <WinDialog kind={dialog} room={room} game={game} api={api} onClose={close} winner={opened?.winner} face={opened?.face} />
+      ) : null}
       {dialog === "draw" ? <DrawDialog room={room} game={game} api={api} onClose={close} /> : null}
       {dialog === "transfer" ? <TransferDialog room={room} game={game} api={api} onClose={close} /> : null}
       {dialog === "chombo" ? <ChomboDialog room={room} game={game} api={api} onClose={close} /> : null}

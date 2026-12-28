@@ -9,6 +9,7 @@ import type { Action, Game, Room } from "@/lib/types";
 import { EMPTY_HAND, handLabel, HandPicker, pointsText, toHand } from "./HandPicker";
 import type { HandDraft } from "./HandPicker";
 import { ColorDot, Delta, Field, Modal, parsePoints, PointsInput } from "./ui";
+import type { Face } from "./ui";
 import type { RoomApi } from "./useRoom";
 
 export type DialogKind = "tsumo" | "ron" | "draw" | "transfer" | "chombo" | "edit" | "undo" | "end";
@@ -166,11 +167,25 @@ function useSubmit(api: RoomApi, onClose: () => void) {
 
 // ── ツモ・ロン ─────────────────────────────────────────────────────
 
-export function WinDialog({ kind, room, game, api, onClose }: DialogProps & { kind: "tsumo" | "ron" }) {
+export function WinDialog({
+  kind,
+  room,
+  game,
+  api,
+  onClose,
+  winner,
+  face,
+}: DialogProps & {
+  kind: "tsumo" | "ron";
+  /** はじめから「和了した人」に選んでおく席（卓の真ん中に置いている時、自分の席のボタンから開いた場合） */
+  winner?: number;
+  /** 窓を向ける席の方向 */
+  face?: Face;
+}) {
   const n = game.seats.length;
   const dealer = game.round % n;
   const [loser, setLoser] = useState<number | null>(null);
-  const [winners, setWinners] = useState<number[]>([]);
+  const [winners, setWinners] = useState<number[]>(() => (winner === undefined ? [] : [winner]));
   const [hands, setHands] = useState<Record<number, HandDraft>>({});
   const submit = useSubmit(api, onClose);
 
@@ -223,6 +238,7 @@ export function WinDialog({ kind, room, game, api, onClose }: DialogProps & { ki
       title={kind === "tsumo" ? "ツモ" : "ロン"}
       sub={`${roundLabel(game.round, game.honba, game.rules.mode)}${game.pot > 0 ? `・供託 ${fmt(game.pot)}点` : ""}`}
       onClose={onClose}
+      face={face}
       summary={<Preview room={room} game={game} action={action} headline={headline} placeholder={placeholder} />}
       footer={<Footer onClose={onClose} onSubmit={() => submit(action)} disabled={!ready} pending={api.pending} />}
     >

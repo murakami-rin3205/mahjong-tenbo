@@ -1,7 +1,10 @@
 "use client";
 // 画面の共通部品。
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+
+/** 画面のどの辺に座っている人に向けて表示するか（bottom＝ふつうの向き） */
+export type Face = "bottom" | "right" | "top" | "left";
 import { signed } from "@/lib/format";
 
 /**
@@ -20,7 +23,8 @@ function useFitAboveKeyboard(ref: RefObject<HTMLDivElement | null>) {
       const zoomed = Math.abs(vv.scale - 1) > 0.01; // 2本の指で拡大している間は、何もしない
       // 残りが狭すぎる時（横向きなど）は、かえって使いにくくなるので、そのままにする
       const on = !zoomed && hidden > 120 && vv.height >= 260;
-      back.classList.toggle("kb", on);
+      if (on) back.dataset.kb = "1";
+      else delete back.dataset.kb;
       if (!on) {
         back.style.top = "";
         back.style.bottom = "";
@@ -59,6 +63,7 @@ export function Modal({
   footer,
   summary,
   wide,
+  face = "bottom",
 }: {
   title: string;
   /** 見出しの横に小さく出す言葉（例：東1局 0本場） */
@@ -69,10 +74,26 @@ export function Modal({
   /** 確定のボタンのすぐ上に、いつも見えている要約（スクロールしても隠れない） */
   summary?: ReactNode;
   wide?: boolean;
+  /** 卓の真ん中に置いている時、窓を開いた人の席に向ける */
+  face?: Face;
 }) {
   const id = useId();
   const backRef = useRef<HTMLDivElement>(null);
   useFitAboveKeyboard(backRef);
+  // 窓から見て「横長で、縦が短い」時（スマホの横向き・左右の席に向けた時）は、
+  // 入力を左、点数の要約と確定のボタンを右に並べる
+  const [low, setLow] = useState(false);
+  useLayoutEffect(() => {
+    const side = face === "left" || face === "right";
+    const measure = () => {
+      const w = side ? window.innerHeight : window.innerWidth;
+      const h = side ? window.innerWidth : window.innerHeight;
+      setLow(w > h && h <= 480 && w >= 540 && w < 1000);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [face]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -86,7 +107,11 @@ export function Modal({
     };
   }, [onClose]);
   return (
-    <div ref={backRef} className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      ref={backRef}
+      className={`modal-back${face === "bottom" ? "" : ` face-${face}`}${low ? " low" : ""}`}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby={id}>
         <div className="modal-head">
           <h2 id={id}>
