@@ -55,8 +55,13 @@ export function RoomApp({ roomId }: { roomId: string }) {
 
   // タブを URL の # に覚えておく（再読み込みしても同じ画面に戻る）
   useEffect(() => {
-    const h = window.location.hash.slice(1) as Tab;
-    if (TABS.some((t) => t.id === h)) setTab(h);
+    const read = () => {
+      const h = window.location.hash.slice(1) as Tab;
+      setTab(TABS.some((t) => t.id === h) ? h : "game");
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
   }, []);
   const changeTab = (t: Tab) => {
     setTab(t);

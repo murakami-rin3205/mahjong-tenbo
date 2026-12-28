@@ -1,7 +1,7 @@
 // 部屋の状態を読む（GET）／操作を1つ送る（POST）
 import { errorResponse, isSameOrigin, json, readBody } from "@/lib/api";
 import { ConflictError } from "@/lib/room";
-import { dispatch, getRoom, isRoomId } from "@/lib/store";
+import { dispatch, getRoom, getRoomIfChanged, isRoomId } from "@/lib/store";
 import type { Action } from "@/lib/types";
 
 const NOT_FOUND = "部屋が見つかりません。URL をもう一度確かめてください。";
@@ -10,11 +10,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ roomId: string 
   try {
     const { roomId } = await ctx.params;
     if (!isRoomId(roomId)) return json({ error: NOT_FOUND }, 404);
+    // 画面が持っている版と同じなら、中身は送らない（通信量を減らす）
+    const v = Number(new URL(req.url).searchParams.get("v") ?? "");
+    if (Number.isInteger(v) && v > 0) {
+      const found = await getRoomIfChanged(roomId, v);
+      if (!found) return json({ error: NOT_FOUND }, 404);
+      return json(found.room ? { room: found.room } : { unchanged: true });
+    }
     const room = await getRoom(roomId);
     if (!room) return json({ error: NOT_FOUND }, 404);
-    // 画面が持っている版と同じなら、中身は送らない（通信量を減らす）
-    const v = new URL(req.url).searchParams.get("v");
-    if (v !== null && Number(v) === room.version) return json({ unchanged: true });
     return json({ room });
   } catch (err) {
     return errorResponse(err);

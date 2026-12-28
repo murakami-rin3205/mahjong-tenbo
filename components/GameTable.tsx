@@ -73,11 +73,12 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
           type="button"
           className={`riichi-btn${riichi ? " on" : ""}`}
           aria-pressed={riichi}
+          aria-label={riichi ? `${p?.name ?? ""}のリーチを取り消す` : `${p?.name ?? ""}がリーチする`}
           disabled={api.pending}
           onClick={() => api.dispatch({ type: "riichi", seat, on: !riichi })}
         >
           <span className="stick" aria-hidden="true" />
-          {riichi ? "リーチ中（取消）" : "リーチ"}
+          {riichi ? "リーチ中" : "リーチ"}
         </button>
       </div>
     );
@@ -108,6 +109,7 @@ export function GameTable({ room, game, api }: { room: Room; game: Game; api: Ro
           ))}
         </div>
       </div>
+      <p className="muted small">リーチは名前の下のボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。</p>
 
       </div>
 

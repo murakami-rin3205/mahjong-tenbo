@@ -30,6 +30,8 @@ export function isRoomId(id: unknown): id is string {
 interface Driver {
   createRoom(room: Room): Promise<void>;
   getRoom(id: string): Promise<Room | null>;
+  /** 版が version と同じなら中身は読まない（数秒おきの確認を軽くする）。部屋が無ければ null */
+  getRoomIfChanged(id: string, version: number): Promise<{ room: Room | null } | null>;
   listResults(roomId: string): Promise<GameResult[]>;
   /** 部屋を読み、fn で変えて、保存する。途中でほかの保存が割り込まないようにする */
   mutate(id: string, fn: (room: Room) => { room: Room; resultOps: ResultOp[]; changed: boolean }): Promise<Room | null>;
@@ -91,6 +93,13 @@ async function createPostgresDriver(): Promise<Driver> {
     async getRoom(id) {
       const r = await pool.query(`select state from mj_rooms where id = $1`, [id]);
       return r.rows[0] ? (r.rows[0].state as Room) : null;
+    },
+    async getRoomIfChanged(id, version) {
+      const r = await pool.query(
+        `select case when version = $2 then null else state end as state from mj_rooms where id = $1`,
+        [id, version],
+      );
+      return r.rows[0] ? { room: (r.rows[0].state as Room | null) ?? null } : null;
     },
     async listResults(roomId) {
       const r = await pool.query(`select data from mj_results where room_id = $1 order by finished_at, id`, [roomId]);
@@ -178,6 +187,10 @@ async function createLocalDriver(): Promise<Driver> {
   return {
     createRoom: (room) => serial(() => writeJson(roomFile(room.id), room)),
     getRoom: (id) => readJson<Room>(roomFile(id)),
+    getRoomIfChanged: async (id, version) => {
+      const room = await readJson<Room>(roomFile(id));
+      return room ? { room: room.version === version ? null : room } : null;
+    },
     listResults: async (roomId) => (await readJson<GameResult[]>(resultsFile(roomId))) ?? [],
     mutate: (id, fn) =>
       serial(async () => {
@@ -235,6 +248,11 @@ export async function createRoom(name: string): Promise<Room> {
 
 export async function getRoom(id: string): Promise<Room | null> {
   return (await driver()).getRoom(id);
+}
+
+/** 画面が持っている版から変わっていれば部屋を返す。変わっていなければ room は null。部屋が無ければ null */
+export async function getRoomIfChanged(id: string, version: number): Promise<{ room: Room | null } | null> {
+  return (await driver()).getRoomIfChanged(id, version);
 }
 
 export async function listResults(roomId: string): Promise<GameResult[]> {
