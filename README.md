@@ -64,7 +64,7 @@ npm test
 python scripts\sound\use-custom-sound.py
 ```
 
-これで、`custom` の wav を mp3 に直して `public/sounds/` に置きます（ffmpeg が必要。音量や長さは変えません）。別の音声に差し替える時は、`custom` の wav を同じ名前で置き換えてから実行します。
+これで、`custom` の wav を mp3 に直して `public/sounds/` に置きます（ffmpeg が必要）。長さと左右の広がりはそのままで、音量だけ 5dB 大きくしています（スマホで小さく聞こえたため。いちばん大きい瞬間は、音が割れないようになだらかに抑えます）。音量を変える時は、スクリプトの `GAIN_DB` を書き換えます（0 で元の音量）。別の音声に差し替える時は、`custom` の wav を同じ名前で置き換えてから実行します。
 
 - 声の名前（設定や対局者の画面に出る名前）は `components/useRiichiSound.ts` の `RIICHI_VOICES` にあります。
 - `riichi-girl.mp3` の「girl」は、はじめ「女の子」の声だった時の名前です。保存済みの設定がそのまま使えるように、ファイル名は変えていません。
