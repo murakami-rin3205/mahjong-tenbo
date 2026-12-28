@@ -627,10 +627,18 @@ export function simulate(
 }
 
 /** 対局を終える目安になっているか（規定の局が終わった／誰かが飛んだ） */
-export function endHint(g: Game): string | null {
+/** 対局を終えてよい状態かどうか（tobi＝飛びが出た／finished＝規定の局が終わった） */
+export function endReason(g: Game): "tobi" | "finished" | null {
   const n = g.seats.length;
   const planned = (g.rules.length === "tonpu" ? 1 : 2) * n;
-  if (g.rules.tobi && g.scores.some((s) => s < 0)) return "持ち点が0点を下回った人がいます（飛び）。";
-  if (g.round >= planned) return "規定の局がすべて終わりました。";
+  if (g.rules.tobi && g.scores.some((s) => s < 0)) return "tobi";
+  if (g.round >= planned) return "finished";
+  return null;
+}
+
+export function endHint(g: Game): string | null {
+  const reason = endReason(g);
+  if (reason === "tobi") return "持ち点が0点を下回った人がいます（飛び）。";
+  if (reason === "finished") return "規定の局がすべて終わりました。";
   return null;
 }

@@ -1529,9 +1529,26 @@ details.more.open-card > summary {
 }
 
 .actions-main .btn.end {
+  flex-direction: column;
+  gap: 0;
   background: #fff;
   border: 2px solid var(--accent);
   color: var(--accent-dark);
+  line-height: 1.2;
+}
+
+/* 「終了」のボタンの上に小さく出す理由（飛び／全局終了） */
+.end-why {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--minus);
+}
+
+/* 縦が短い画面では案内の行を出さず、手前の人の点数が隠れないようにする（理由はボタンに出ている） */
+@media (max-height: 619px) {
+  .end-hint {
+    display: none;
+  }
 }
 
 @media (max-width: 639px) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ActionError, applyAction, ConflictError, endHint, newRoom, standing } from "../lib/room.ts";
+import { ActionError, applyAction, ConflictError, endHint, endReason, newRoom, standing } from "../lib/room.ts";
 import type { ApplyContext, ResultOp } from "../lib/room.ts";
 import { defaultRules } from "../lib/rules.ts";
 import { POT } from "../lib/types.ts";
@@ -262,10 +262,13 @@ test("3人麻雀の pt（35000持ち40000返し・ウマ20）", () => {
 test("終了の目安", () => {
   const t = new Table(4);
   assert.equal(endHint(t.g), null);
+  assert.equal(endReason(t.g), null);
   t.do({ type: "edit", baseSeq: t.g.seq, scores: [50000, 25000, 26000, -1000], round: 2, honba: 0, pot: 0 });
   assert.match(endHint(t.g) ?? "", /飛び/);
+  assert.equal(endReason(t.g), "tobi");
   t.do({ type: "edit", baseSeq: t.g.seq, scores: [25000, 25000, 25000, 25000], round: 8, honba: 0, pot: 0 });
   assert.match(endHint(t.g) ?? "", /規定の局/);
+  assert.equal(endReason(t.g), "finished");
 });
 
 test("結果だけを手入力で記録できる", () => {

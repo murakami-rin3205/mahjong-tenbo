@@ -2,7 +2,7 @@
 // 対局中の画面（卓・操作ボタン・この対局の記録）。
 import { useEffect, useMemo, useState } from "react";
 import { fmt, fmtTime } from "@/lib/format";
-import { endHint, standing } from "@/lib/room";
+import { endHint, endReason, standing } from "@/lib/room";
 import { roundName, rulesSummary, WINDS } from "@/lib/rules";
 import type { Game, Room } from "@/lib/types";
 import { ChomboDialog, DrawDialog, EditDialog, EndDialog, TransferDialog, UndoDialog, WinDialog } from "./GameDialogs";
@@ -45,6 +45,7 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
   const dialog = opened && !stale ? opened.kind : null;
   const ranks = useMemo(() => standing(game.scores, game.rules).rank, [game.scores, game.rules]);
   const hint = endHint(game);
+  const reason = endReason(game);
   const close = () => setDialog(null);
 
   // 自分（視点の人）を手前に置き、反時計回りに 下家 → 対面 → 上家
@@ -125,7 +126,8 @@ export function GameTable({ room, game, api, awake }: { room: Room; game: Game; 
             流局
           </button>
           {hint ? (
-            <button type="button" className="btn big end" aria-label="対局を終了" onClick={() => setDialog("end")}>
+            <button type="button" className="btn big end" aria-label={`対局を終了（${hint}）`} onClick={() => setDialog("end")}>
+              <span className="end-why">{reason === "tobi" ? "飛び" : "全局終了"}</span>
               終了
             </button>
           ) : null}
