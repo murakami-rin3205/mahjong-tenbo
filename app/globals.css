@@ -1957,6 +1957,84 @@ details.more.open-card > summary {
   color: #fff;
 }
 
+/* 設定：リーチ中に流す曲 */
+.bgm-song {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.bgm-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bgm-meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.bgm-warn {
+  margin: 6px 0 0;
+  color: var(--minus);
+  font-size: 12.5px;
+}
+
+.bgm-opts {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bgm-opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.bgm-opt-label {
+  flex: 0 0 7.5em;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bgm-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.bgm-start .input {
+  width: 5.5em;
+}
+
+/* 対局中：リーチ中の曲を止めるボタン（曲が流れている間だけ出る） */
+.btn.bgm-stop {
+  width: 100%;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+.ct-center-btns .btn.bgm-stop {
+  background: #fff;
+}
+
+/* 真ん中の列は幅がせまいので、音符の印は出さない（文字が欠けないように） */
+.ct-center-btns .btn.bgm-stop span {
+  display: none;
+}
+
 /* 設定：「試しに鳴らす」の行 */
 .sound-row {
   display: flex;

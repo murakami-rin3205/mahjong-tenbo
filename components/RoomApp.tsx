@@ -10,6 +10,7 @@ import { ResultsTab } from "./ResultsTab";
 import { SettingsTab, SharePanel } from "./SettingsTab";
 import { Modal } from "./ui";
 import { useKeepAwake, useKeepAwakeSetting } from "./useKeepAwake";
+import { useStopBgmAfterRiichi } from "./useRiichiBgm";
 import { useRiichiSoundSetting } from "./useRiichiSound";
 import { useRoom } from "./useRoom";
 
@@ -60,6 +61,8 @@ export function RoomApp({ roomId }: { roomId: string }) {
   const awake = useKeepAwake(keepAwake && Boolean(room?.game), room?.game?.seq);
   // リーチした時の効果音と声（この端末の設定）
   const [riichiVoice, setRiichiVoice] = useRiichiSoundSetting();
+  // リーチ中の曲は、リーチしている人がいなくなったら止める（その局が終わった時・取り消した時）
+  useStopBgmAfterRiichi(room?.game?.riichi.some(Boolean) ?? false);
 
   // タブを URL の # に覚えておく（再読み込みしても同じ画面に戻る）
   useEffect(() => {

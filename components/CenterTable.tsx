@@ -22,6 +22,8 @@ export function CenterTable({
   onUndo,
   onEnd,
   onExit,
+  bgmPlaying,
+  onStopBgm,
 }: {
   room: Room;
   game: Game;
@@ -38,6 +40,9 @@ export function CenterTable({
   onUndo: () => void;
   onEnd: () => void;
   onExit: () => void;
+  /** リーチ中の曲が、この端末で流れているか（流れている間だけ、止めるボタンを出す） */
+  bgmPlaying: boolean;
+  onStopBgm: () => void;
 }) {
   const n = game.seats.length;
   const dealer = game.round % n;
@@ -127,6 +132,11 @@ export function CenterTable({
           <button type="button" className="btn" disabled={!canUndo} onClick={onUndo}>
             元に戻す
           </button>
+          {bgmPlaying ? (
+            <button type="button" className="btn bgm-stop" onClick={onStopBgm}>
+              <span aria-hidden="true">♪</span> 曲を止める
+            </button>
+          ) : null}
           {endLabel ? (
             <button type="button" className="btn end" onClick={onEnd}>
               {endLabel}・終了

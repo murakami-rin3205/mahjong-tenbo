@@ -130,6 +130,17 @@ function decode(ctx: AudioContext, url: string): Promise<AudioBuffer> {
   return p;
 }
 
+/** 音を鳴らす土台。リーチ中の曲（useRiichiBgm）と同じものを使う */
+export function sharedAudioContext(): AudioContext | null {
+  return getContext();
+}
+
+/** その声が鳴り終わるまでの、だいたいの秒数（この間は、リーチ中の曲を小さくしておく） */
+export function riichiVoiceSeconds(voice: RiichiVoice): number {
+  if (voice === "off") return 0;
+  return RIICHI_VOICES.find((o) => o.value === voice)?.group === "voice" ? 1.1 : 2.7;
+}
+
 /** 先にファイルを読み込んでおく（押してから鳴るまでの間を短くする） */
 export function preloadRiichiSound(voice: RiichiVoice): void {
   if (voice === "off") return;

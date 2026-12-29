@@ -11,7 +11,8 @@ import type { DialogKind } from "./GameDialogs";
 import { ColorDot, Delta, Modal } from "./ui";
 import type { Face } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
-import { PLAYER_VOICE_OPTIONS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import { startRiichiBgm, stopRiichiBgm, useRiichiBgm } from "./useRiichiBgm";
+import { PLAYER_VOICE_OPTIONS, playRiichiSound, preloadRiichiSound, riichiVoiceSeconds } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
@@ -107,13 +108,23 @@ export function GameTable({
   useEffect(() => {
     for (const v of new Set(seatVoices.split(","))) preloadRiichiSound(v as RiichiVoice);
   }, [seatVoices]);
-  /** リーチする／取り消す。リーチした時は、押したこの端末で、効果音とその人の声を鳴らす */
+  /** リーチ中に流す曲（この端末で曲を選んでいる時だけ流れる） */
+  const bgm = useRiichiBgm();
+  /** リーチする／取り消す。リーチした時は、押したこの端末で、効果音とその人の声を鳴らし、曲を流し始める */
   const toggleRiichi = (seat: number, on: boolean) => {
-    const stop = on ? playRiichiSound(voiceOf(seat)) : null;
+    const voice = voiceOf(seat);
+    const stop = on ? playRiichiSound(voice) : null;
+    // 声が鳴っている間は、曲を小さくしておく。すでに流れている時（追いかけリーチ）は、流し直さない
+    const startedBgm = on ? startRiichiBgm(riichiVoiceSeconds(voice)) : false;
     void api.dispatch({ type: "riichi", seat, on }).then((ok) => {
-      if (!ok) stop?.(); // リーチできなかった時は、音を止める
+      if (ok) return;
+      // リーチできなかった時は、音と曲を止める
+      stop?.();
+      if (startedBgm) stopRiichiBgm(0.2);
     });
   };
+  const bgmPlaying = bgm.playing === "riichi";
+  const stopBgm = () => stopRiichiBgm(0.3);
   const viewerName = room.players.find((x) => x.id === game.seats[viewer])?.name ?? "人";
 
   // 自分（視点の人）を手前に置き、反時計回りに 下家 → 対面 → 上家
@@ -211,6 +222,11 @@ export function GameTable({
       </div>
 
       <div className="game-side">
+      {bgmPlaying ? (
+        <button type="button" className="btn bgm-stop" onClick={stopBgm}>
+          <span aria-hidden="true">♪</span> リーチ中の曲を止める
+        </button>
+      ) : null}
       <div className="actions-sub">
         <button type="button" className="btn" onClick={() => setDialog("transfer")}>
           受け渡し
@@ -256,7 +272,7 @@ export function GameTable({
         </div>
       </div>
       <p className="muted small">
-        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、その人のリーチの声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、その人のリーチの声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}{bgm.song && bgm.setting.on ? "この端末では、リーチを押すと曲が流れ始め、その局が終わるまで続きます（曲は「設定」の画面で変えられます）。" : ""}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         「卓の真ん中に置いて、みんなで見る」を押すと、それぞれの席の人の向きで点数とボタンが出ます。スマホの下の辺を、手前に表示する人（{viewerName}さん）に向けて置いてください。
         {riichiVoice === "off"
           ? ""
@@ -325,6 +341,8 @@ export function GameTable({
           onUndo={() => setDialog("undo")}
           onEnd={() => setDialog("end")}
           onExit={() => setCenter(false)}
+          bgmPlaying={bgmPlaying}
+          onStopBgm={stopBgm}
         />
       ) : null}
       {dialog === "tsumo" || dialog === "ron" ? (
