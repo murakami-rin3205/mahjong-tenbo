@@ -40,11 +40,16 @@ def pitch_track(x, sr, lo=70.0, hi=650.0):
     size, hop = int(sr * 0.04), int(sr * 0.01)
     if len(x) < size:
         return np.zeros(0), hop
-    fr = frames(x, size, hop) * np.hanning(size)[None, :]
+    win = np.hanning(size)
+    fr = frames(x, size, hop)
+    fr = (fr - fr.mean(axis=1, keepdims=True)) * win[None, :]
     out = np.zeros(len(fr))
-    lag_lo, lag_hi = int(sr / hi), int(sr / lo)
+    lag_lo, lag_hi = int(sr / hi), min(int(sr / lo), size // 2)
     level = np.sqrt((fr**2).mean(axis=1))
     gate = max(level.max() * 0.08, 1e-4)
+    # 窓をかけると、長い周期ほど山が低く出て、1オクターブ高く測ってしまう。窓そのものの形で割って直す
+    wac = np.fft.irfft(np.abs(np.fft.rfft(win, 2 * size)) ** 2)[:size]
+    wac = wac / wac[0]
     for i, f in enumerate(fr):
         if level[i] < gate:
             continue
@@ -52,12 +57,22 @@ def pitch_track(x, sr, lo=70.0, hi=650.0):
         ac = np.fft.irfft(np.abs(spec) ** 2)[:size]
         if ac[0] <= 0:
             continue
-        ac = ac / ac[0]
-        seg = ac[lag_lo:lag_hi]
-        k = int(np.argmax(seg))
-        if seg[k] > 0.45:
-            out[i] = sr / (k + lag_lo)
+        ac = ac / ac[0] / np.maximum(wac, 1e-3)
+        k = int(np.argmax(ac[lag_lo:lag_hi])) + lag_lo
+        # 倍の周期を拾っていないか（半分の周期にも同じくらいの山があれば、そちらを取る）
+        half = k // 2
+        if half >= lag_lo and ac[half - 2 : half + 3].max() > 0.85 * ac[k]:
+            k = half - 2 + int(np.argmax(ac[half - 2 : half + 3]))
+        if ac[k] > 0.45:
+            out[i] = sr / k
     return out, hop
+
+
+def median_pitch(x, sr, lo=70.0, hi=650.0):
+    """声の高さの中央値（Hz）。声帯の音が見つからなければ 0"""
+    f0, _ = pitch_track(x, sr, lo, hi)
+    v = f0[f0 > 0]
+    return float(np.median(v)) if len(v) else 0.0
 
 
 def report(path):
