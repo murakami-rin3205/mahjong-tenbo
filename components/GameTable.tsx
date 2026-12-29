@@ -114,8 +114,8 @@ export function GameTable({
   const toggleRiichi = (seat: number, on: boolean) => {
     const voice = voiceOf(seat);
     const stop = on ? playRiichiSound(voice) : null;
-    // 声が鳴っている間は、曲を小さくしておく。すでに流れている時（追いかけリーチ）は、流し直さない
-    const startedBgm = on ? startRiichiBgm(riichiVoiceSeconds(voice)) : false;
+    // その人の曲に切り替えて流す（追いかけリーチでも、新しくリーチした人の曲に変わる）。声が鳴っている間は、曲を小さくしておく
+    const startedBgm = on ? startRiichiBgm(game.seats[seat], riichiVoiceSeconds(voice)) : false;
     void api.dispatch({ type: "riichi", seat, on }).then((ok) => {
       if (ok) return;
       // リーチできなかった時は、音と曲を止める
@@ -272,7 +272,7 @@ export function GameTable({
         </div>
       </div>
       <p className="muted small">
-        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、その人のリーチの声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}{bgm.song && bgm.setting.on ? "この端末では、リーチを押すと曲が流れ始め、その局が終わるまで続きます（曲は「設定」の画面で変えられます）。" : ""}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
+        リーチは、それぞれの席の「リーチ」ボタンで入力します（1,000点が供託に移ります）。「リーチ中」をもう一度押すと取り消せます。{riichiVoice === "off" ? "" : "リーチを押した端末で、その人のリーチの声が鳴ります（声は「対局者」の画面で1人ずつ決められます）。"}{bgm.songs.length > 0 && bgm.setting.on ? "この端末では、リーチを押すとその人の曲が流れ始め、その局が終わるまで続きます（曲は「設定」と「対局者」の画面で決められます）。" : ""}点数の近くの「差」は、手前の席（{viewerName}さん）の点数との差です。
         「卓の真ん中に置いて、みんなで見る」を押すと、それぞれの席の人の向きで点数とボタンが出ます。スマホの下の辺を、手前に表示する人（{viewerName}さん）に向けて置いてください。
         {riichiVoice === "off"
           ? ""

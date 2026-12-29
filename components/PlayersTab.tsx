@@ -1,11 +1,13 @@
 "use client";
 // 対局者の登録・編集。
 import { useMemo, useState } from "react";
+import { BGM_NONE, BGM_RANDOM, songTitle } from "@/lib/bgm";
 import { fmtPt } from "@/lib/format";
 import { PLAYER_COLORS } from "@/lib/room";
 import { computeStats } from "@/lib/stats";
 import type { GameResult, Player, PlayerVoice, Room } from "@/lib/types";
 import { ColorDot, Field, Modal } from "./ui";
+import { setBgmPlayerChoice, useRiichiBgm } from "./useRiichiBgm";
 import { PLAYER_VOICE_OPTIONS, VOICE_GROUPS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
@@ -87,6 +89,14 @@ export function PlayersTab({
   const [kana, setKana] = useState("");
   const [memo, setMemo] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  // リーチ中に流す曲（この端末に入れた曲と、1人ずつの曲。この端末だけの設定）
+  const bgm = useRiichiBgm();
+  /** その人の曲の欄に出す値。決めていた曲が外されていた時は、「決めない」に戻して見せる */
+  const bgmChoice = (playerId: string): string => {
+    const c = bgm.setting.players[playerId];
+    if (!c) return "";
+    return c === BGM_RANDOM || c === BGM_NONE || bgm.songs.some((s) => s.id === c) ? c : "";
+  };
   const stats = useMemo(() => new Map(computeStats(results, room.players).map((s) => [s.playerId, s])), [results, room.players]);
   const active = room.players.filter((p) => !p.deleted);
   const removed = room.players.filter((p) => p.deleted);
@@ -134,6 +144,9 @@ export function PlayersTab({
         ) : (
           <p className="muted small">
             「リーチの声」で、その人がリーチした時に鳴る声を1人ずつ決められます（全員の画面に反映されます）。「決めない」の人は、鳴らす端末の「設定」で選んだ声になります。1台を卓の真ん中に置いて使う時は、「決めない」の人にも、ほかの人と違う声を自動で割り当てます。
+            {bgm.songs.length > 0
+              ? "「リーチ中の曲」で、その人がリーチした時に流す曲を1人ずつ決められます（この端末に入れた曲から選びます。この端末だけの設定で、ほかの人の画面には反映されません）。「決めない」の人は、「設定」の画面で決めた曲になります。"
+              : ""}
           </p>
         )}
         {active.length === 0 ? null : (
@@ -198,6 +211,23 @@ export function PlayersTab({
                       試す
                     </button>
                   </div>
+                  {bgm.songs.length > 0 ? (
+                    <div className="player-voice player-bgm">
+                      <label htmlFor={`bgm-${p.id}`}>リーチ中の曲</label>
+                      <select id={`bgm-${p.id}`} className="input" value={bgmChoice(p.id)} onChange={(e) => setBgmPlayerChoice(p.id, e.target.value || null)}>
+                        <option value="">決めない（設定どおり）</option>
+                        <option value={BGM_RANDOM}>ランダム（毎回ちがう曲）</option>
+                        <option value={BGM_NONE}>流さない</option>
+                        <optgroup label="この端末に入れた曲">
+                          {bgm.songs.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {songTitle(s.name)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

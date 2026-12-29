@@ -1,84 +1,122 @@
 "use client";
 // 設定（部屋の名前・共有・既定のルール）。
 import { useEffect, useRef, useState } from "react";
-import { BGM_MAX_START, BGM_VOLUMES, effectiveStart, formatSongLength, formatSongSize } from "@/lib/bgm";
+import { BGM_MAX_START, BGM_RANDOM, BGM_VOLUMES, effectiveStart, formatSongLength, formatSongSize, songTitle } from "@/lib/bgm";
 import { defaultRules, rulesSummary } from "@/lib/rules";
 import type { Mode, Room, Rules } from "@/lib/types";
 import { RulesEditor } from "./RulesEditor";
 import { Field, Seg } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
-import { chooseBgmSong, clearBgmSong, stopBgmTest, toggleBgmTest, updateBgmSetting, useRiichiBgm } from "./useRiichiBgm";
+import { addBgmSong, removeBgmSong, setBgmStart, stopBgmTest, toggleBgmTest, updateBgmSetting, useRiichiBgm } from "./useRiichiBgm";
 import { RIICHI_VOICES, VOICE_GROUPS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
-/** リーチ中に流す曲（この端末に入っている音楽のファイルを選ぶ。アプリには曲を入れていない） */
+/** リーチ中に流す曲（この端末に入っている音楽のファイルを入れる。アプリには曲を入れていない） */
 function BgmField({ notify }: { notify: (m: string, kind?: "info" | "error") => void }) {
   const bgm = useRiichiBgm();
-  const { setting, song } = bgm;
+  const { setting, songs } = bgm;
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   // 設定の画面を離れたら、試しに流している曲を止める
   useEffect(() => stopBgmTest, []);
 
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
+  const add = async (files: File[]) => {
+    if (files.length === 0) return;
     setBusy(true);
-    const problem = await chooseBgmSong(file);
+    let added = 0;
+    const problems: string[] = [];
+    for (const file of files) {
+      const problem = await addBgmSong(file);
+      if (problem) problems.push(files.length > 1 ? `${file.name}：${problem}` : problem);
+      else added += 1;
+    }
     setBusy(false);
-    if (problem) notify(problem, "error");
-    else notify("リーチ中に流す曲を決めました");
+    if (added > 0) notify(added === 1 ? "曲を入れました" : `${added}曲を入れました`);
+    for (const problem of problems.slice(0, 2)) notify(problem, "error");
   };
-  const seconds = song?.seconds ?? null;
-  const tooLate = song !== null && setting.startAt > 0 && effectiveStart(setting.startAt, seconds) === 0;
 
   return (
     <Field
       label="リーチ中に流す曲"
-      hint="曲を選んでおくと、席の「リーチ」を押した端末で曲が流れ始め、その局が終わるまで（リーチを取り消した時はそこまで）繰り返し流れます。リーチの声が鳴っている間は、曲を小さくします。曲は、この端末に入っている音楽のファイル（mp3・m4a など）から選びます。選んだ曲はこの端末の中だけに保存され、ほかの人の端末やインターネットには送られません。ほかの端末でも流したい時は、その端末でも選んでください。マナーモード（消音）の時は、流れないことがあります。この端末だけの設定です。"
+      hint="曲を入れておくと、席の「リーチ」を押した端末で曲が流れ始め、リーチしている人がいなくなるまで（その局が終わるか、リーチを取り消すまで）繰り返し流れます。ほかの人がリーチすると、その人の曲に切り替わります。だれのリーチでどの曲を流すかは、「対局者」の画面で1人ずつ決められます（ランダムも選べます）。リーチの声が鳴っている間は、曲を小さくします。曲は、この端末に入っている音楽のファイル（mp3・m4a など）から入れます（20曲まで）。入れた曲はこの端末の中だけに保存され、ほかの人の端末やインターネットには送られません。ほかの端末でも流したい時は、その端末でも入れてください。マナーモード（消音）の時は、流れないことがあります。この端末だけの設定です。"
     >
-      <div className="bgm-song">
-        {song ? (
-          <>
-            <span className="bgm-name">{song.name}</span>
-            <span className="bgm-meta">
-              {seconds !== null ? `${formatSongLength(seconds)}・` : ""}
-              {formatSongSize(song.size)}
-            </span>
-          </>
-        ) : (
-          <span className="muted">{bgm.ready ? "まだ選んでいません（選ぶまで、曲は流れません）" : "読み込んでいます…"}</span>
-        )}
-      </div>
-      {song && !song.kept ? (
-        <p className="bgm-warn">この端末には曲を保存できませんでした。ページを開き直した時は、もう一度選んでください。</p>
-      ) : null}
+      {songs.length === 0 ? (
+        <div className="bgm-empty">{bgm.ready ? "まだ曲を入れていません（入れるまで、曲は流れません）" : "読み込んでいます…"}</div>
+      ) : (
+        <ul className="bgm-list">
+          {songs.map((song) => {
+            const startAt = setting.starts[song.id] ?? 0;
+            const tooLate = startAt > 0 && effectiveStart(startAt, song.seconds) === 0;
+            const testing = bgm.playing === "test" && bgm.playingSongId === song.id;
+            const title = songTitle(song.name);
+            return (
+              <li key={song.id} className="bgm-item">
+                <div className="bgm-item-head">
+                  <span className="bgm-name">{song.name}</span>
+                  <span className="bgm-meta">
+                    {song.seconds !== null ? `${formatSongLength(song.seconds)}・` : ""}
+                    {formatSongSize(song.size)}
+                  </span>
+                </div>
+                {song.kept ? null : (
+                  <p className="bgm-warn">この端末には曲を保存できませんでした。ページを開き直した時は、もう一度入れてください。</p>
+                )}
+                <div className="bgm-item-row">
+                  <button type="button" className="btn small" aria-label={`${title}を${testing ? "止める" : "試しに流す"}`} onClick={() => toggleBgmTest(song.id)}>
+                    {testing ? "止める" : "試しに流す"}
+                  </button>
+                  <label className="bgm-start">
+                    流し始め
+                    <input
+                      className="input num"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={BGM_MAX_START}
+                      step={1}
+                      value={startAt}
+                      aria-label={`${title}を流し始める位置（秒）`}
+                      onChange={(e) => setBgmStart(song.id, Number(e.target.value) || 0)}
+                    />
+                    秒目から
+                  </label>
+                  <button
+                    type="button"
+                    className="btn small ghost bgm-remove"
+                    disabled={busy}
+                    aria-label={`${title}を外す`}
+                    onClick={() => void removeBgmSong(song.id).then(() => notify("曲を外しました"))}
+                  >
+                    外す
+                  </button>
+                </div>
+                {tooLate ? <p className="bgm-meta">曲の終わりに近すぎるので、頭から流れます</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <div className="sound-row">
         <button type="button" className="btn" disabled={busy} onClick={() => picker.current?.click()}>
-          {busy ? "読み込んでいます…" : song ? "別の曲を選ぶ" : "曲のファイルを選ぶ"}
+          {busy ? "読み込んでいます…" : songs.length > 0 ? "曲を足す" : "曲のファイルを選ぶ"}
         </button>
-        <button type="button" className="btn" disabled={!song || busy} onClick={toggleBgmTest}>
-          {bgm.playing ? "止める" : "試しに流す"}
-        </button>
-        {song ? (
-          <button type="button" className="btn ghost" disabled={busy} onClick={() => void clearBgmSong().then(() => notify("曲を外しました"))}>
-            曲を外す
-          </button>
-        ) : null}
+        {songs.length > 0 ? <span className="bgm-meta">「流し始め」は、サビから流したい時に（0 は曲の頭から）</span> : null}
         <input
           ref={picker}
           type="file"
+          multiple
           accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac"
           hidden
           aria-label="リーチ中に流す曲のファイル"
           onChange={(e) => {
-            const file = e.target.files?.[0];
+            const files = Array.from(e.target.files ?? []);
             e.target.value = ""; // 同じファイルを選び直しても反応するように
-            void pick(file);
+            void add(files);
           }}
         />
       </div>
-      {song ? (
+      {songs.length > 0 ? (
         <div className="bgm-opts">
           <div className="bgm-opt">
             <span className="bgm-opt-label">リーチ中に</span>
@@ -96,28 +134,26 @@ function BgmField({ notify }: { notify: (m: string, kind?: "info" | "error") => 
             <span className="bgm-opt-label">曲の大きさ</span>
             <Seg label="曲の大きさ" value={setting.volume} options={BGM_VOLUMES} onChange={(volume) => updateBgmSetting({ volume })} />
           </div>
-          <div className="bgm-opt">
-            <label className="bgm-opt-label" htmlFor="bgm-start">
-              流し始める位置
-            </label>
-            <span className="bgm-start">
-              <input
-                id="bgm-start"
-                className="input num"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={BGM_MAX_START}
-                step={1}
-                value={setting.startAt}
-                onChange={(e) => updateBgmSetting({ startAt: Number(e.target.value) || 0 })}
-              />
-              秒目から
-            </span>
-            <span className="bgm-meta">
-              {tooLate ? "曲の終わりに近すぎるので、頭から流れます" : setting.startAt > 0 ? `（${formatSongLength(setting.startAt)}のところから。サビから流したい時に）` : "（0 は曲の頭から。サビから流したい時に）"}
-            </span>
-          </div>
+          {songs.length > 1 ? (
+            <div className="bgm-opt">
+              <label className="bgm-opt-label" htmlFor="bgm-pick">
+                決めていない人の曲
+              </label>
+              <select
+                id="bgm-pick"
+                className="input bgm-pick"
+                value={songs.some((s) => s.id === setting.pick) ? setting.pick : BGM_RANDOM}
+                onChange={(e) => updateBgmSetting({ pick: e.target.value })}
+              >
+                <option value={BGM_RANDOM}>ランダム（毎回ちがう曲）</option>
+                {songs.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {songTitle(s.name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </Field>

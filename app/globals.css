@@ -1958,15 +1958,34 @@ details.more.open-card > summary {
 }
 
 /* 設定：リーチ中に流す曲 */
-.bgm-song {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
+.bgm-empty {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--soft);
+  color: var(--muted);
+}
+
+.bgm-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bgm-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.bgm-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
 }
 
 .bgm-name {
@@ -1979,10 +1998,57 @@ details.more.open-card > summary {
   font-size: 12.5px;
 }
 
+.bgm-item > .bgm-meta {
+  margin: 6px 0 0;
+}
+
 .bgm-warn {
   margin: 6px 0 0;
   color: var(--minus);
   font-size: 12.5px;
+}
+
+.bgm-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bgm-item-row .btn {
+  background: #fff;
+}
+
+.bgm-remove {
+  margin-left: auto;
+}
+
+.bgm-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bgm-start .input {
+  width: 4.6em;
+  padding-left: 6px;
+  padding-right: 8px;
+}
+
+/* スマホの幅では、「試しに流す」と「外す」を1行に並べ、流し始める位置を次の行にする（1曲ぶんの高さを抑える） */
+@media (max-width: 479px) {
+  .bgm-remove {
+    order: 2;
+  }
+
+  .bgm-start {
+    order: 3;
+    flex: 1 1 100%;
+  }
 }
 
 .bgm-opts {
@@ -1999,22 +2065,17 @@ details.more.open-card > summary {
 }
 
 .bgm-opt-label {
-  flex: 0 0 7.5em;
+  flex: 0 0 9.5em;
   color: var(--ink2);
   font-size: 13px;
   font-weight: 700;
 }
 
-.bgm-start {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.bgm-start .input {
-  width: 5.5em;
+.bgm-pick {
+  flex: 1 1 12em;
+  width: auto;
+  min-width: 0;
+  max-width: 320px;
 }
 
 /* 対局中：リーチ中の曲を止めるボタン（曲が流れている間だけ出る） */
@@ -2154,6 +2215,7 @@ details.more.open-card > summary {
 
 .player-voice {
   flex: 1 1 100%;
+  min-width: 0; /* 曲の名前が長くても、選ぶ欄が右にはみ出さないように */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2161,6 +2223,7 @@ details.more.open-card > summary {
 
 .player-voice label {
   flex: none;
+  min-width: 6em; /* 「リーチの声」と「リーチ中の曲」の欄の左端をそろえる */
   font-size: 13px;
   font-weight: 700;
   color: var(--ink2);
@@ -2175,6 +2238,11 @@ details.more.open-card > summary {
 
 .player-voice .btn {
   flex: none;
+}
+
+/* 対局者：リーチ中の曲（この端末に曲を入れている時だけ出る） */
+.player-bgm .input {
+  max-width: 320px;
 }
 
 /* スマホの幅では、「リーチの声」の見出しを上の行にして、選ぶ欄を広く取る（声の名前が切れないように） */
