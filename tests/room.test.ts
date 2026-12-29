@@ -333,6 +333,27 @@ test("対局者ごとにリーチの声を決められる", () => {
   // 無い種類・無い人は受け付けない
   assert.throws(() => applyAction(room, { type: "player_voice", id: a.id, voice: "robot" } as unknown as Action, ctx), ActionError);
   assert.throws(() => applyAction(room, { type: "player_voice", id: "nobody", voice: "m" }, ctx), ActionError);
+
+  // 声だけの4つ（物静かな女の子・冷めた青年・凄みのある老人・猫っぽい女の子）も選べる
+  for (const voice of ["quiet", "cool", "old", "cat"] as const) {
+    room = applyAction(room, { type: "player_voice", id: a.id, voice }, ctx).room;
+    assert.equal(room.players[0].voice, voice);
+  }
+});
+
+test("声の種類ごとに、画面の選択肢と音のファイルがそろっている", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const { PLAYER_VOICES } = await import("../lib/room.ts");
+  const source = readFileSync(new URL("../components/useRiichiSound.ts", import.meta.url), "utf8");
+  assert.equal(PLAYER_VOICES.length, 8);
+  assert.equal(new Set(PLAYER_VOICES).size, 8);
+  for (const v of PLAYER_VOICES) {
+    // 設定・対局者の画面に出す選択肢がある
+    assert.ok(source.includes(`{ value: "${v}", label: `), `選択肢が無い: ${v}`);
+    // 鳴らすファイルが決めてあり、実物がある
+    assert.ok(source.includes(`${v}: "/sounds/riichi-${v}.mp3"`), `ファイルの指定が無い: ${v}`);
+    assert.ok(existsSync(new URL(`../public/sounds/riichi-${v}.mp3`, import.meta.url)), `音のファイルが無い: riichi-${v}.mp3`);
+  }
 });
 
 test("卓の真ん中に置いた時は、席ごとに違う声を割り当てる", () => {
@@ -347,8 +368,12 @@ test("卓の真ん中に置いた時は、席ごとに違う声を割り当て�
   assert.deepEqual(spreadVoices(["m", "m", undefined, undefined], "m"), ["m", "m", "f", "girl"]);
   // 3人麻雀
   assert.deepEqual(spreadVoices([undefined, "f", undefined], "senior"), ["senior", "f", "m"]);
+  // 声だけの声を決めた人がいても、その声のまま。決めていない人には、効果音つきの声から先に配る
+  assert.deepEqual(spreadVoices(["cat", undefined, "old", undefined], "m"), ["cat", "m", "old", "f"]);
+  // 端末の設定が声だけの声なら、最初の席はその声。残りは効果音つきの声から
+  assert.deepEqual(spreadVoices([undefined, undefined, undefined, undefined], "cool"), ["cool", "m", "f", "girl"]);
   // どの場合も、決めていない席どうしが同じ声にならない
-  for (const first of ["m", "f", "girl", "senior"] as const) {
+  for (const first of ["m", "f", "girl", "senior", "quiet", "cool", "old", "cat"] as const) {
     const v = spreadVoices([undefined, undefined, undefined, undefined], first);
     assert.equal(new Set(v).size, 4);
     assert.equal(v[0], first);

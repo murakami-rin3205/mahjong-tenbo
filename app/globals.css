@@ -1920,6 +1920,18 @@ details.more.open-card > summary {
   line-height: 1;
 }
 
+/* 設定：リーチの声のまとまり（効果音つき／声だけ／鳴らさない）。まとまりごとに小さい見出しを付ける */
+.voice-group + .voice-group {
+  margin-top: 12px;
+}
+
+.voice-group-title {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* 設定：リーチの声の種類を選ぶ（スマホは2列、広い画面は横に並ぶ） */
 .voice-grid {
   display: grid;

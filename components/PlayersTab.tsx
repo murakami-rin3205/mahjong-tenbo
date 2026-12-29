@@ -6,7 +6,7 @@ import { PLAYER_COLORS } from "@/lib/room";
 import { computeStats } from "@/lib/stats";
 import type { GameResult, Player, PlayerVoice, Room } from "@/lib/types";
 import { ColorDot, Field, Modal } from "./ui";
-import { PLAYER_VOICE_OPTIONS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import { PLAYER_VOICE_OPTIONS, VOICE_GROUPS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
@@ -178,10 +178,14 @@ export function PlayersTab({
                       }}
                     >
                       <option value="">決めない</option>
-                      {PLAYER_VOICE_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
+                      {VOICE_GROUPS.filter((g) => g.label).map((g) => (
+                        <optgroup key={g.group} label={g.label}>
+                          {PLAYER_VOICE_OPTIONS.filter((o) => o.group === g.group).map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                     <button

@@ -50,8 +50,11 @@ export const PLAYER_COLORS = [
   "#6B7280",
 ];
 
-/** リーチの時の声の種類 */
-export const PLAYER_VOICES: PlayerVoice[] = ["m", "f", "girl", "senior"];
+/**
+ * リーチの時の声の種類。はじめの4つは効果音つき、あとの4つは声だけ。
+ * 卓の真ん中に置いた時に自動で配る順でもある（効果音つきの4つを先に配る）。
+ */
+export const PLAYER_VOICES: PlayerVoice[] = ["m", "f", "girl", "senior", "quiet", "cool", "old", "cat"];
 
 /**
  * 席ごとに違う声になるように割り当てる（1台を卓の真ん中に置いて、全員で使う時のため）。

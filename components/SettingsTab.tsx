@@ -6,7 +6,7 @@ import type { Mode, Room, Rules } from "@/lib/types";
 import { RulesEditor } from "./RulesEditor";
 import { Field, Seg } from "./ui";
 import type { AwakeState } from "./useKeepAwake";
-import { RIICHI_VOICES, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
+import { RIICHI_VOICES, VOICE_GROUPS, playRiichiSound, preloadRiichiSound } from "./useRiichiSound";
 import type { RiichiVoice } from "./useRiichiSound";
 import type { RoomApi } from "./useRoom";
 
@@ -178,22 +178,29 @@ export function SettingsTab({
         </Field>
         <Field
           label="リーチした時の音と声"
-          hint="席の「リーチ」を押した端末で、効果音と「リーチ！」の声が鳴ります。声は「対局者」の画面で1人ずつ決められます。決めていない人は、ここで選んだ声が鳴ります。1台を卓の真ん中に置いて使う時は、席ごとに違う声が鳴ります（決めていない人には、ほかの人と違う声を自動で割り当てます）。「鳴らさない」にすると、この端末では誰の声も鳴りません。音の大きさは、端末の音量ボタンで変えられます。マナーモード（消音）の時は、鳴らないことがあります。この端末だけの設定です。"
+          hint="席の「リーチ」を押した端末で、リーチの声が鳴ります。「効果音つき」は効果音と声、「声だけ」は声だけが鳴ります。声は「対局者」の画面で1人ずつ決められます。決めていない人は、ここで選んだ声が鳴ります。1台を卓の真ん中に置いて使う時は、席ごとに違う声が鳴ります（決めていない人には、ほかの人と違う声を自動で割り当てます）。「鳴らさない」にすると、この端末では誰の声も鳴りません。音の大きさは、端末の音量ボタンで変えられます。マナーモード（消音）の時は、鳴らないことがあります。この端末だけの設定です。"
         >
-          <div className="voice-grid" role="group" aria-label="リーチした時の音と声">
-            {RIICHI_VOICES.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                className={`voice-btn${o.value === riichiVoice ? " on" : ""}`}
-                aria-pressed={o.value === riichiVoice}
-                onClick={() => {
-                  onRiichiVoice(o.value);
-                  preloadRiichiSound(o.value);
-                }}
-              >
-                {o.label}
-              </button>
+          <div role="group" aria-label="リーチした時の音と声">
+            {VOICE_GROUPS.map((g) => (
+              <div key={g.group} className="voice-group">
+                {g.label ? <p className="voice-group-title">{g.label}</p> : null}
+                <div className="voice-grid">
+                  {RIICHI_VOICES.filter((o) => o.group === g.group).map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className={`voice-btn${o.value === riichiVoice ? " on" : ""}`}
+                      aria-pressed={o.value === riichiVoice}
+                      onClick={() => {
+                        onRiichiVoice(o.value);
+                        preloadRiichiSound(o.value);
+                      }}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
           <div className="sound-row">

@@ -1,23 +1,44 @@
 "use client";
-// リーチした時の「効果音＋声」。リーチのボタンを押した端末で鳴らす。
-// 音のファイルは scripts/sound/custom の音声（効果音と声が入った完成品）を mp3 にして、public/sounds に置いてある。
+// リーチした時の音と声。リーチのボタンを押した端末で鳴らす。
+// 効果音つきの4つ：scripts/sound/custom の音声（効果音と声が入った完成品）を mp3 にして、public/sounds に置いてある。
+// 声だけの4つ：scripts/sound/chara で作った独自の声（効果音なし）。make-chara-voices.py --install で public/sounds に写す。
 import { useCallback, useEffect, useState } from "react";
 import type { PlayerVoice } from "@/lib/types";
 
-/** 声の種類（m＝20代の男性／f＝20代の女性／girl＝元気な女性／senior＝60代の渋い男性）か、off＝鳴らさない */
+/**
+ * 声の種類か、off＝鳴らさない。
+ * 効果音つき：m＝20代の男性／f＝20代の女性／girl＝元気な女性／senior＝60代の渋い男性
+ * 声だけ：quiet＝物静かな女の子／cool＝冷めた青年／old＝凄みのある老人／cat＝猫っぽい女の子
+ */
 export type RiichiVoice = PlayerVoice | "off";
 
+/** 声のまとまり（sfx＝効果音つき／voice＝声だけ／off＝鳴らさない） */
+export type VoiceGroup = "sfx" | "voice" | "off";
+
+/** 画面に出す、声のまとまりの見出し（この順に並べる。「鳴らさない」は見出しなし） */
+export const VOICE_GROUPS: { group: VoiceGroup; label: string }[] = [
+  { group: "sfx", label: "効果音つき" },
+  { group: "voice", label: "声だけ" },
+  { group: "off", label: "" },
+];
+
 /** 設定の画面に出す、声の種類（この順に並べる） */
-export const RIICHI_VOICES: { value: RiichiVoice; label: string }[] = [
-  { value: "m", label: "男性（20代）" },
-  { value: "f", label: "女性（20代）" },
-  { value: "girl", label: "元気な女性" },
-  { value: "senior", label: "渋い男性（60代）" },
-  { value: "off", label: "鳴らさない" },
+export const RIICHI_VOICES: { value: RiichiVoice; label: string; group: VoiceGroup }[] = [
+  { value: "m", label: "男性（20代）", group: "sfx" },
+  { value: "f", label: "女性（20代）", group: "sfx" },
+  { value: "girl", label: "元気な女性", group: "sfx" },
+  { value: "senior", label: "渋い男性（60代）", group: "sfx" },
+  { value: "quiet", label: "物静かな女の子", group: "voice" },
+  { value: "cool", label: "冷めた青年", group: "voice" },
+  { value: "old", label: "凄みのある老人", group: "voice" },
+  { value: "cat", label: "猫っぽい女の子", group: "voice" },
+  { value: "off", label: "鳴らさない", group: "off" },
 ];
 
 /** 対局者ひとりずつに決められる声の種類（「鳴らさない」は入らない） */
-export const PLAYER_VOICE_OPTIONS = RIICHI_VOICES.filter((o): o is { value: PlayerVoice; label: string } => o.value !== "off");
+export const PLAYER_VOICE_OPTIONS = RIICHI_VOICES.filter(
+  (o): o is { value: PlayerVoice; label: string; group: VoiceGroup } => o.value !== "off",
+);
 
 const KEY = "mj:riichi-sound";
 const FILES: Record<PlayerVoice, string> = {
@@ -25,6 +46,10 @@ const FILES: Record<PlayerVoice, string> = {
   f: "/sounds/riichi-f.mp3",
   girl: "/sounds/riichi-girl.mp3",
   senior: "/sounds/riichi-senior.mp3",
+  quiet: "/sounds/riichi-quiet.mp3",
+  cool: "/sounds/riichi-cool.mp3",
+  old: "/sounds/riichi-old.mp3",
+  cat: "/sounds/riichi-cat.mp3",
 };
 
 function isVoice(v: string | null): v is RiichiVoice {

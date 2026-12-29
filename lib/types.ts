@@ -37,8 +37,9 @@ export interface Rules {
 /**
  * リーチの時の声の種類（m＝20代の男性／f＝20代の女性／girl＝元気な女性／senior＝60代の渋い男性）。
  * girl は、はじめ「女の子」の声だった時の名前。保存済みの設定がそのまま使えるように、名前は変えていない。
+ * ここまでの4つは効果音つき。あとの4つは声だけ（quiet＝物静かな女の子／cool＝冷めた青年／old＝凄みのある老人／cat＝猫っぽい女の子）。
  */
-export type PlayerVoice = "m" | "f" | "girl" | "senior";
+export type PlayerVoice = "m" | "f" | "girl" | "senior" | "quiet" | "cool" | "old" | "cat";
 
 /** 対局者 */
 export interface Player {
