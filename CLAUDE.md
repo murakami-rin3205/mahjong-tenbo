@@ -49,4 +49,5 @@ npm run build
 - 画面は 2.5 秒ごとに `GET /api/rooms/[roomId]` で最新の状態を取り直します（`components/useRoom.ts`）。
 - 操作は1つずつ `POST /api/rooms/[roomId]` に `{ action }` で送ります。中身の処理は `lib/room.ts` の `applyAction`、操作の種類は `lib/types.ts` の `Action` です。操作を足す時は、この2か所とテストを直します。
 - 保存は `lib/store.ts`（本番は Postgres、手元はファイル）。部屋の一覧を返す入口は作りません（URL を知らない人に部屋が見えないようにするため）。
+- リーチ中の曲は `components/useRiichiBgm.ts`（設定の決まりは `lib/bgm.ts`）。曲はアプリに入れず、使う人が自分の端末のファイルを選ぶ。選んだファイルは端末のブラウザーの中（IndexedDB）だけに置き、サーバーに送る処理は足さない。市販の曲などのファイルは、このリポジトリに置かない。
 - リーチの音は `components/useRiichiSound.ts`。音のファイル（`public/sounds/`）は `scripts/sound/` のスクリプトで作ったものです。作り直し方は README の「リーチの音の差し替え方」にあります。
